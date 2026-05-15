@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>자산운용사 10개사 비교 대시보드 (심사역 보고용)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+:root {
+  --bg: #ffffff;
+  --bg-alt: #fafbfc;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text: #111827;
+  --text-2: #4b5563;
+  --text-3: #6b7280;
+  --muted: #9ca3af;
+  --primary: #1f4e79;
+  --primary-light: #e7eff7;
+  --up: #138a36;
+  --up-bg: #e6f4ea;
+  --down: #c5283d;
+  --down-bg: #fce8eb;
+  --warn: #b45309;
+  --highlight: #fffbeb;
+}
+* { box-sizing: border-box; }
+html, body { margin:0; padding:0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', Arial, sans-serif;
+  background: var(--bg); color: var(--text);
+  font-size: 14px; line-height: 1.5;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+.container { max-width: 1480px; margin: 0 auto; padding: 0 24px; }
+
+/* Header */
+header.app {
+  background: #fff; border-bottom: 1px solid var(--border);
+  padding: 22px 0 16px 0;
+}
+header.app h1 {
+  margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.3px;
+  color: var(--text);
+}
+header.app .meta {
+  margin-top: 6px; color: var(--text-3); font-size: 12px;
+  display: flex; gap: 16px; flex-wrap: wrap;
+}
+header.app .meta span b { color: var(--text-2); font-weight: 600; }
+
+/* Top controls */
+.controls {
+  display: flex; gap: 10px; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--border); background: var(--bg-alt);
+  flex-wrap: wrap;
+}
+.ctrl-label { font-size: 12px; color: var(--text-3); margin-right: 4px; }
+.seg {
+  display: inline-flex; background: #fff; border: 1px solid var(--border);
+  border-radius: 6px; overflow: hidden;
+}
+.seg button {
+  background: #fff; color: var(--text-2); border: none; padding: 6px 14px;
+  cursor: pointer; font-size: 13px; font-weight: 500; border-right: 1px solid var(--border);
+}
+.seg button:last-child { border-right: none; }
+.seg button.active { background: var(--primary); color: #fff; }
+select {
+  font-size: 13px; padding: 6px 10px; border-radius: 6px;
+  border: 1px solid var(--border); background: #fff; color: var(--text);
+  cursor: pointer;
+}
+
+/* Tabs */
+.tabs {
+  display: flex; gap: 2px; padding: 0; margin: 16px 0 18px 0;
+  border-bottom: 2px solid var(--border); flex-wrap: wrap;
+}
+.tab {
+  padding: 9px 14px; cursor: pointer; color: var(--text-3); font-size: 13px;
+  font-weight: 500; border-bottom: 2px solid transparent;
+  white-space: nowrap; margin-bottom: -2px;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+/* Section */
+section { margin-bottom: 32px; }
+section > h2 {
+  margin: 0 0 12px 0; font-size: 15px; font-weight: 700;
+  color: var(--text); padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+section > h2 .badge { font-size: 11px; color: var(--text-3); font-weight: 500; }
+section > h2 .num {
+  display: inline-flex; min-width: 22px; height: 22px; padding: 0 6px;
+  align-items: center; justify-content: center; background: var(--primary);
+  color: #fff; border-radius: 4px; font-size: 12px; font-weight: 700;
+}
+section h3 {
+  margin: 16px 0 8px 0; font-size: 13px; font-weight: 600; color: var(--text-2);
+}
+
+/* KPI cards */
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+}
+@media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: #fff; border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px;
+}
+.kpi .label { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .3px; margin-bottom: 6px; }
+.kpi .value { font-size: 24px; font-weight: 700; color: var(--text); line-height: 1.2; }
+.kpi .sub { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+.kpi .delta { font-size: 12px; font-weight: 600; margin-top: 6px; }
+.kpi .delta.up { color: var(--up); }
+.kpi .delta.down { color: var(--down); }
+
+/* Tables */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+table.data {
+  width: 100%; border-collapse: collapse; font-size: 12.5px;
+  font-variant-numeric: tabular-nums; min-width: 720px;
+}
+table.data th, table.data td {
+  padding: 8px 10px; border-bottom: 1px solid var(--border);
+  text-align: right; white-space: nowrap;
+}
+table.data th { background: var(--bg-alt); color: var(--text-2); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .3px; }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data tbody tr:hover td { background: var(--primary-light); }
+table.data tr.total td { background: var(--bg-alt); font-weight: 700; }
+table.data .delta-up { color: var(--up); font-weight: 600; }
+table.data .delta-down { color: var(--down); font-weight: 600; }
+table.data .arrow { font-size: 10px; margin-right: 2px; }
+
+/* Chart cards */
+.card {
+  background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+}
+.card h4 {
+  margin: 0 0 10px 0; font-size: 13px; font-weight: 600; color: var(--text);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.card h4 .badge { font-size: 11px; color: var(--text-3); font-weight: 500; }
+.chart   { width: 100%; height: 300px; }
+.chart-lg { width: 100%; height: 380px; }
+.chart-xl { width: 100%; height: 460px; }
+
+.grid { display: grid; gap: 14px; }
+.g2 { grid-template-columns: repeat(2, 1fr); }
+.g3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1100px) {
+  .g2, .g3 { grid-template-columns: 1fr; }
+}
+
+.note {
+  background: var(--highlight); border-left: 3px solid var(--warn);
+  padding: 10px 14px; border-radius: 4px; font-size: 12px; color: var(--text-2);
+  margin: 8px 0 14px 0;
+}
+.hint { font-size: 11px; color: var(--text-3); margin-top: 6px; }
+.footer {
+  padding: 24px 0; color: var(--text-3); font-size: 11px;
+  border-top: 1px solid var(--border); text-align: center; margin-top: 30px;
+}
+
+.up-cell { color: var(--up); font-weight: 600; }
+.down-cell { color: var(--down); font-weight: 600; }
+.zero-cell { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="container">
+    <h1>자산운용사 10개사 비교 대시보드 (심사역 보고용)</h1>
+    <div class="meta">
+      <span><b>분석기간:</b> 2021Q4 ~ 2025Q4 (연간 5개년 / 분기 17개)</span>
+      <span><b>출처:</b> 금융감독원 FISIS · 한국금융투자협회</span>
+      <span><b>단위:</b> 백만원 (P&L·BS), 일억원 (AUM)</span>
+      <span><b>기준일:</b> 2025.12.31</span>
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="container" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <span class="ctrl-label">기간유형:</span>
+    <div class="seg" id="periodMode">
+      <button data-mode="annual" class="active">연간</button>
+      <button data-mode="quarterly">분기</button>
+    </div>
+    <span class="ctrl-label">기준기간:</span>
+    <select id="periodSel"></select>
+    <span class="ctrl-label">상세회사:</span>
+    <select id="companySel"></select>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-tab="exec">Executive Summary</div>
+    <div class="tab" data-tab="t1">① 회사별 손익 요약</div>
+    <div class="tab" data-tab="t2">② 최근 분기 진단</div>
+    <div class="tab" data-tab="t3">③ 수수료 부문 분석</div>
+    <div class="tab" data-tab="t4">④ YoY 워터폴</div>
+    <div class="tab" data-tab="t5">⑤ 효율성·안정성</div>
+    <div class="tab" data-tab="t6">⑥ 재무상태표</div>
+    <div class="tab" data-tab="t7">⑦ AUM 분석</div>
+    <div class="tab" data-tab="t8">⑧ 인력·생산성</div>
+    <div class="tab" data-tab="t9">⑨ 핵심 요약표</div>
+  </div>
+
+  <div id="main"></div>
+
+  <div class="footer">
+    본 자료는 FISIS·금투협 공시자료를 기초로 작성됨 · 자산운용업 Top 10 기준
+  </div>
+</div>
+
+<script>
+const DATA = {"companies":["KB","교보악사","미래에셋","삼성","신한","NH아문디","우리","키움투자","한국투자신탁","한화"],"quarters":["2021Q4","2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4","2024Q1","2024Q2","2024Q3","2024Q4","2025Q1","2025Q2","2025Q3","2025Q4"],"years":["2021","2022","2023","2024","2025"],"annual":{"KB":{"2021":{"revenue":196465.0,"opex":91068.0,"fee_income":183004.0,"mgmt_fee":118687.0,"sga":74833.0,"op_income":105397.0,"net_income":77851.0,"fee_acquisition":0.0,"fee_asset_mgmt":38491.0,"fee_fund_mgmt":118687.0,"fee_other":25826.0,"assets":18335.0,"liabilities":5217.0,"equity":13118.0,"capital":10100.0,"retained":3161.0,"officers":16.0,"staff":319.0,"total_emp":335.0,"ilim_fee":35144.0,"ilim_other":0.0,"health":{"정상":32015.0,"요주의":0.0,"고정":525.0,"회수의문":0.0,"추정손실":279.0,"합계":32819.0}},"2022":{"revenue":188094.0,"opex":97886.0,"fee_income":176034.0,"mgmt_fee":114589.0,"sga":76985.0,"op_income":90208.0,"net_income":64953.0,"fee_acquisition":0.0,"fee_asset_mgmt":40299.0,"fee_fund_mgmt":114589.0,"fee_other":21147.0,"assets":15346.0,"liabilities":2792.0,"equity":12554.0,"capital":10100.0,"retained":2597.0,"officers":15.0,"staff":353.0,"total_emp":368.0,"ilim_fee":33221.0,"ilim_other":3008.0,"health":{"정상":31811.0,"요주의":0.0,"고정":528.0,"회수의문":0.0,"추정손실":279.0,"합계":32618.0}},"2023":{"revenue":181721.0,"opex":100043.0,"fee_income":167541.0,"mgmt_fee":125929.0,"sga":82698.0,"op_income":81678.0,"net_income":59817.0,"fee_acquisition":0.0,"fee_asset_mgmt":37818.0,"fee_fund_mgmt":125929.0,"fee_other":3794.0,"assets":13380.0,"liabilities":1874.0,"equity":11506.0,"capital":10100.0,"retained":1546.0,"officers":17.0,"staff":372.0,"total_emp":389.0,"ilim_fee":35040.0,"ilim_other":2237.0,"health":{"정상":35955.0,"요주의":0.0,"고정":1211.0,"회수의문":0.0,"추정손실":269.0,"합계":37435.0}},"2024":{"revenue":215271.0,"opex":126918.0,"fee_income":197510.0,"mgmt_fee":156729.0,"sga":106463.0,"op_income":88353.0,"net_income":66170.0,"fee_acquisition":0.0,"fee_asset_mgmt":35039.0,"fee_fund_mgmt":156729.0,"fee_other":5741.0,"assets":13477.0,"liabilities":1927.0,"equity":11550.0,"capital":10100.0,"retained":1589.0,"officers":17.0,"staff":375.0,"total_emp":392.0,"ilim_fee":34101.0,"ilim_other":219.0,"health":{"정상":37242.0,"요주의":0.0,"고정":1225.0,"회수의문":0.0,"추정손실":269.0,"합계":38736.0}},"2025":{"revenue":291479.0,"opex":135471.0,"fee_income":251249.0,"mgmt_fee":206987.0,"sga":112155.0,"op_income":156008.0,"net_income":115035.0,"fee_acquisition":0.0,"fee_asset_mgmt":38327.0,"fee_fund_mgmt":206987.0,"fee_other":5935.0,"assets":21297.0,"liabilities":7647.0,"equity":13651.0,"capital":10100.0,"retained":3725.0,"officers":18.0,"staff":376.0,"total_emp":394.0,"ilim_fee":37334.0,"ilim_other":466.0,"health":{"정상":45414.0,"요주의":84.0,"고정":378.0,"회수의문":0.0,"추정손실":2045.0,"합계":47921.0}}},"교보악사":{"2021":{"revenue":45210.0,"opex":23245.0,"fee_income":44540.0,"mgmt_fee":26211.0,"sga":22236.0,"op_income":21965.0,"net_income":16917.0,"fee_acquisition":0.0,"fee_asset_mgmt":17498.0,"fee_fund_mgmt":26211.0,"fee_other":831.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":13.0,"staff":114.0,"total_emp":127.0,"ilim_fee":17498.0,"ilim_other":0.0,"health":{"정상":9665.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9665.0}},"2022":{"revenue":41508.0,"opex":25438.0,"fee_income":40403.0,"mgmt_fee":24126.0,"sga":24129.0,"op_income":16069.0,"net_income":12342.0,"fee_acquisition":0.0,"fee_asset_mgmt":15531.0,"fee_fund_mgmt":24126.0,"fee_other":747.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":13.0,"staff":118.0,"total_emp":131.0,"ilim_fee":15531.0,"ilim_other":0.0,"health":{"정상":9712.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9712.0}},"2023":{"revenue":41145.0,"opex":25308.0,"fee_income":38856.0,"mgmt_fee":21454.0,"sga":24323.0,"op_income":15837.0,"net_income":12456.0,"fee_acquisition":0.0,"fee_asset_mgmt":16368.0,"fee_fund_mgmt":21454.0,"fee_other":1035.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":111.0,"total_emp":125.0,"ilim_fee":16368.0,"ilim_other":0.0,"health":{"정상":11007.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":11007.0}},"2024":{"revenue":43314.0,"opex":25900.0,"fee_income":41170.0,"mgmt_fee":21824.0,"sga":24850.0,"op_income":17413.0,"net_income":14059.0,"fee_acquisition":0.0,"fee_asset_mgmt":18236.0,"fee_fund_mgmt":21824.0,"fee_other":1110.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":108.0,"total_emp":122.0,"ilim_fee":18147.0,"ilim_other":89.0,"health":{"정상":10112.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":10112.0}},"2025":{"revenue":47958.0,"opex":27297.0,"fee_income":45864.0,"mgmt_fee":23766.0,"sga":26158.0,"op_income":20662.0,"net_income":15805.0,"fee_acquisition":0.0,"fee_asset_mgmt":20849.0,"fee_fund_mgmt":23766.0,"fee_other":1250.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":112.0,"total_emp":126.0,"ilim_fee":20830.0,"ilim_other":19.0,"health":{"정상":10951.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":20.0,"합계":10971.0}}},"미래에셋":{"2021":{"revenue":461604.0,"opex":248723.0,"fee_income":360824.0,"mgmt_fee":256743.0,"sga":167430.0,"op_income":212881.0,"net_income":396501.0,"fee_acquisition":0.0,"fee_asset_mgmt":48242.0,"fee_fund_mgmt":256743.0,"fee_other":55840.0,"assets":3179119.0,"liabilities":921126.0,"equity":2257993.0,"capital":67861.0,"retained":1953202.0,"officers":124.0,"staff":445.0,"total_emp":569.0,"ilim_fee":36506.0,"ilim_other":3302.0,"health":{"정상":222288.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":222288.0}},"2022":{"revenue":371345.0,"opex":265533.0,"fee_income":332158.0,"mgmt_fee":273841.0,"sga":181831.0,"op_income":105812.0,"net_income":526184.0,"fee_acquisition":0.0,"fee_asset_mgmt":39302.0,"fee_fund_mgmt":273841.0,"fee_other":19015.0,"assets":3561780.0,"liabilities":889949.0,"equity":2671831.0,"capital":67861.0,"retained":2476043.0,"officers":116.0,"staff":495.0,"total_emp":611.0,"ilim_fee":32308.0,"ilim_other":1976.0,"health":{"정상":228872.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":228872.0}},"2023":{"revenue":391366.0,"opex":296169.0,"fee_income":354650.0,"mgmt_fee":271523.0,"sga":184039.0,"op_income":95196.0,"net_income":448970.0,"fee_acquisition":0.0,"fee_asset_mgmt":35390.0,"fee_fund_mgmt":271523.0,"fee_other":47737.0,"assets":4363913.0,"liabilities":1017050.0,"equity":3346862.0,"capital":67861.0,"retained":3027757.0,"officers":108.0,"staff":451.0,"total_emp":559.0,"ilim_fee":31168.0,"ilim_other":116.0,"health":{"정상":242162.0,"요주의":4445.0,"고정":159.0,"회수의문":0.0,"추정손실":31590.0,"합계":278356.0}},"2024":{"revenue":423329.0,"opex":282107.0,"fee_income":378020.0,"mgmt_fee":321276.0,"sga":183929.0,"op_income":141223.0,"net_income":450732.0,"fee_acquisition":0.0,"fee_asset_mgmt":42411.0,"fee_fund_mgmt":321276.0,"fee_other":14332.0,"assets":4937606.0,"liabilities":1062616.0,"equity":3874990.0,"capital":67861.0,"retained":3479685.0,"officers":101.0,"staff":462.0,"total_emp":563.0,"ilim_fee":33635.0,"ilim_other":582.0,"health":{"정상":278474.0,"요주의":0.0,"고정":0.0,"회수의문":489.0,"추정손실":0.0,"합계":278962.0}},"2025":{"revenue":608922.0,"opex":328796.0,"fee_income":551331.0,"mgmt_fee":500588.0,"sga":203605.0,"op_income":280126.0,"net_income":683735.0,"fee_acquisition":0.0,"fee_asset_mgmt":48708.0,"fee_fund_mgmt":500588.0,"fee_other":2035.0,"assets":5751007.0,"liabilities":1149492.0,"equity":4601515.0,"capital":67861.0,"retained":4138401.0,"officers":104.0,"staff":445.0,"total_emp":549.0,"ilim_fee":38015.0,"ilim_other":1096.0,"health":{"정상":123119.0,"요주의":0.0,"고정":0.0,"회수의문":501.0,"추정손실":64.0,"합계":123684.0}}},"삼성":{"2021":{"revenue":250363.0,"opex":146448.0,"fee_income":244213.0,"mgmt_fee":165641.0,"sga":115953.0,"op_income":103915.0,"net_income":75590.0,"fee_acquisition":1.0,"fee_asset_mgmt":72460.0,"fee_fund_mgmt":165641.0,"fee_other":6111.0,"assets":674083.0,"liabilities":58800.0,"equity":615282.0,"capital":93430.0,"retained":529782.0,"officers":16.0,"staff":349.0,"total_emp":365.0,"ilim_fee":66384.0,"ilim_other":51.0,"health":{"정상":68191.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":438.0,"합계":68629.0}},"2022":{"revenue":258698.0,"opex":160272.0,"fee_income":250605.0,"mgmt_fee":168122.0,"sga":126470.0,"op_income":98426.0,"net_income":77313.0,"fee_acquisition":25.0,"fee_asset_mgmt":75126.0,"fee_fund_mgmt":168122.0,"fee_other":7333.0,"assets":760052.0,"liabilities":68866.0,"equity":691186.0,"capital":93430.0,"retained":607095.0,"officers":19.0,"staff":415.0,"total_emp":434.0,"ilim_fee":67409.0,"ilim_other":10.0,"health":{"정상":67185.0,"요주의":0.0,"고정":419.0,"회수의문":0.0,"추정손실":438.0,"합계":68042.0}},"2023":{"revenue":282808.0,"opex":178160.0,"fee_income":261883.0,"mgmt_fee":186856.0,"sga":139434.0,"op_income":104648.0,"net_income":81198.0,"fee_acquisition":113.0,"fee_asset_mgmt":66589.0,"fee_fund_mgmt":186856.0,"fee_other":8325.0,"assets":867429.0,"liabilities":95753.0,"equity":771676.0,"capital":93430.0,"retained":688293.0,"officers":18.0,"staff":419.0,"total_emp":437.0,"ilim_fee":60682.0,"ilim_other":0.0,"health":{"정상":82097.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":438.0,"합계":83055.0}},"2024":{"revenue":317611.0,"opex":208098.0,"fee_income":297641.0,"mgmt_fee":218706.0,"sga":156223.0,"op_income":109514.0,"net_income":89220.0,"fee_acquisition":166.0,"fee_asset_mgmt":70689.0,"fee_fund_mgmt":218706.0,"fee_other":8080.0,"assets":980401.0,"liabilities":120737.0,"equity":859665.0,"capital":93430.0,"retained":777514.0,"officers":18.0,"staff":425.0,"total_emp":443.0,"ilim_fee":64798.0,"ilim_other":107.0,"health":{"정상":96857.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":43.0,"합계":97420.0}},"2025":{"revenue":391228.0,"opex":249343.0,"fee_income":365885.0,"mgmt_fee":281797.0,"sga":190807.0,"op_income":141884.0,"net_income":133828.0,"fee_acquisition":206.0,"fee_asset_mgmt":76273.0,"fee_fund_mgmt":281797.0,"fee_other":7610.0,"assets":1118484.0,"liabilities":126368.0,"equity":992116.0,"capital":93430.0,"retained":911342.0,"officers":18.0,"staff":454.0,"total_emp":472.0,"ilim_fee":70083.0,"ilim_other":443.0,"health":{"정상":133932.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":0.0,"합계":134452.0}}},"신한":{"2021":{"revenue":107595.0,"opex":64274.0,"fee_income":103686.0,"mgmt_fee":75937.0,"sga":55092.0,"op_income":43321.0,"net_income":32188.0,"fee_acquisition":0.0,"fee_asset_mgmt":27749.0,"fee_fund_mgmt":75937.0,"fee_other":0.0,"assets":229573.0,"liabilities":27026.0,"equity":202547.0,"capital":75374.0,"retained":98690.0,"officers":10.0,"staff":263.0,"total_emp":273.0,"ilim_fee":26091.0,"ilim_other":0.0,"health":{"정상":20847.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":20847.0}},"2022":{"revenue":121092.0,"opex":92476.0,"fee_income":118071.0,"mgmt_fee":92717.0,"sga":79148.0,"op_income":28617.0,"net_income":19912.0,"fee_acquisition":0.0,"fee_asset_mgmt":25354.0,"fee_fund_mgmt":92717.0,"fee_other":0.0,"assets":245075.0,"liabilities":31810.0,"equity":213265.0,"capital":88667.0,"retained":65602.0,"officers":11.0,"staff":362.0,"total_emp":373.0,"ilim_fee":23000.0,"ilim_other":121.0,"health":{"정상":28309.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":28309.0}},"2023":{"revenue":131328.0,"opex":95655.0,"fee_income":124169.0,"mgmt_fee":94763.0,"sga":86388.0,"op_income":35673.0,"net_income":27027.0,"fee_acquisition":0.0,"fee_asset_mgmt":29407.0,"fee_fund_mgmt":94763.0,"fee_other":0.0,"assets":267943.0,"liabilities":34705.0,"equity":233238.0,"capital":88667.0,"retained":85630.0,"officers":11.0,"staff":372.0,"total_emp":383.0,"ilim_fee":27081.0,"ilim_other":236.0,"health":{"정상":31807.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":31807.0}},"2024":{"revenue":149391.0,"opex":103841.0,"fee_income":137369.0,"mgmt_fee":104004.0,"sga":94411.0,"op_income":45550.0,"net_income":107813.0,"fee_acquisition":0.0,"fee_asset_mgmt":33365.0,"fee_fund_mgmt":104004.0,"fee_other":0.0,"assets":394193.0,"liabilities":77597.0,"equity":316596.0,"capital":88667.0,"retained":169043.0,"officers":14.0,"staff":381.0,"total_emp":395.0,"ilim_fee":28501.0,"ilim_other":244.0,"health":{"정상":32912.0,"요주의":27.0,"고정":0.0,"회수의문":0.0,"추정손실":1768.0,"합계":34706.0}},"2025":{"revenue":177472.0,"opex":113674.0,"fee_income":162553.0,"mgmt_fee":124958.0,"sga":102929.0,"op_income":63798.0,"net_income":50010.0,"fee_acquisition":0.0,"fee_asset_mgmt":37596.0,"fee_fund_mgmt":124958.0,"fee_other":0.0,"assets":353784.0,"liabilities":66179.0,"equity":287605.0,"capital":88667.0,"retained":138677.0,"officers":15.0,"staff":383.0,"total_emp":398.0,"ilim_fee":30341.0,"ilim_other":972.0,"health":{"정상":39770.0,"요주의":1993.0,"고정":0.0,"회수의문":0.0,"추정손실":299.0,"합계":42062.0}}},"NH아문디":{"2021":{"revenue":77961.0,"opex":43866.0,"fee_income":76710.0,"mgmt_fee":55378.0,"sga":35352.0,"op_income":34095.0,"net_income":25001.0,"fee_acquisition":0.0,"fee_asset_mgmt":21173.0,"fee_fund_mgmt":55378.0,"fee_other":159.0,"assets":135546.0,"liabilities":21710.0,"equity":113836.0,"capital":40000.0,"retained":48522.0,"officers":12.0,"staff":160.0,"total_emp":172.0,"ilim_fee":21173.0,"ilim_other":0.0,"health":{"정상":15132.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":15132.0}},"2022":{"revenue":85480.0,"opex":49442.0,"fee_income":83413.0,"mgmt_fee":62445.0,"sga":40012.0,"op_income":36039.0,"net_income":26585.0,"fee_acquisition":0.0,"fee_asset_mgmt":19973.0,"fee_fund_mgmt":62445.0,"fee_other":995.0,"assets":143220.0,"liabilities":20896.0,"equity":122325.0,"capital":40000.0,"retained":58107.0,"officers":13.0,"staff":176.0,"total_emp":189.0,"ilim_fee":19973.0,"ilim_other":0.0,"health":{"정상":16284.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":16284.0}},"2023":{"revenue":86309.0,"opex":50796.0,"fee_income":82281.0,"mgmt_fee":60192.0,"sga":44672.0,"op_income":35513.0,"net_income":26555.0,"fee_acquisition":0.0,"fee_asset_mgmt":21809.0,"fee_fund_mgmt":60192.0,"fee_other":281.0,"assets":150195.0,"liabilities":20600.0,"equity":129595.0,"capital":40000.0,"retained":64663.0,"officers":13.0,"staff":193.0,"total_emp":206.0,"ilim_fee":21413.0,"ilim_other":0.0,"health":{"정상":17443.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":17443.0}},"2024":{"revenue":92492.0,"opex":55689.0,"fee_income":88404.0,"mgmt_fee":58825.0,"sga":48805.0,"op_income":36803.0,"net_income":29998.0,"fee_acquisition":0.0,"fee_asset_mgmt":28313.0,"fee_fund_mgmt":58825.0,"fee_other":1267.0,"assets":162972.0,"liabilities":22842.0,"equity":140130.0,"capital":40000.0,"retained":74661.0,"officers":13.0,"staff":199.0,"total_emp":212.0,"ilim_fee":26058.0,"ilim_other":0.0,"health":{"정상":19066.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":19066.0}},"2025":{"revenue":112716.0,"opex":61136.0,"fee_income":108287.0,"mgmt_fee":67031.0,"sga":53642.0,"op_income":51581.0,"net_income":39224.0,"fee_acquisition":0.0,"fee_asset_mgmt":40690.0,"fee_fund_mgmt":67031.0,"fee_other":567.0,"assets":188858.0,"liabilities":33733.0,"equity":155124.0,"capital":40000.0,"retained":89087.0,"officers":13.0,"staff":213.0,"total_emp":226.0,"ilim_fee":36186.0,"ilim_other":0.0,"health":{"정상":26058.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":26058.0}}},"우리":{"2021":{"revenue":26010.0,"opex":17508.0,"fee_income":23632.0,"mgmt_fee":15426.0,"sga":16498.0,"op_income":8502.0,"net_income":8336.0,"fee_acquisition":0.0,"fee_asset_mgmt":8206.0,"fee_fund_mgmt":15426.0,"fee_other":0.0,"assets":128352.0,"liabilities":6814.0,"equity":121539.0,"capital":20000.0,"retained":88871.0,"officers":16.0,"staff":92.0,"total_emp":108.0,"ilim_fee":8206.0,"ilim_other":0.0,"health":{"정상":3295.0,"요주의":0.0,"고정":748.0,"회수의문":0.0,"추정손실":0.0,"합계":4043.0}},"2022":{"revenue":27589.0,"opex":21369.0,"fee_income":24744.0,"mgmt_fee":14913.0,"sga":20230.0,"op_income":6219.0,"net_income":978.0,"fee_acquisition":0.0,"fee_asset_mgmt":9831.0,"fee_fund_mgmt":14913.0,"fee_other":0.0,"assets":130319.0,"liabilities":7730.0,"equity":122589.0,"capital":20000.0,"retained":89849.0,"officers":17.0,"staff":101.0,"total_emp":118.0,"ilim_fee":9831.0,"ilim_other":0.0,"health":{"정상":3543.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":3543.0}},"2023":{"revenue":29416.0,"opex":24782.0,"fee_income":26481.0,"mgmt_fee":15709.0,"sga":24425.0,"op_income":4634.0,"net_income":6689.0,"fee_acquisition":0.0,"fee_asset_mgmt":10772.0,"fee_fund_mgmt":15709.0,"fee_other":0.0,"assets":139349.0,"liabilities":10227.0,"equity":129122.0,"capital":20000.0,"retained":96538.0,"officers":19.0,"staff":101.0,"total_emp":120.0,"ilim_fee":10772.0,"ilim_other":0.0,"health":{"정상":4272.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":4272.0}},"2024":{"revenue":49922.0,"opex":37257.0,"fee_income":45446.0,"mgmt_fee":33188.0,"sga":35792.0,"op_income":12665.0,"net_income":11864.0,"fee_acquisition":0.0,"fee_asset_mgmt":12258.0,"fee_fund_mgmt":33188.0,"fee_other":0.0,"assets":181914.0,"liabilities":17664.0,"equity":164250.0,"capital":23986.0,"retained":108402.0,"officers":24.0,"staff":130.0,"total_emp":154.0,"ilim_fee":12091.0,"ilim_other":0.0,"health":{"정상":7647.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":7647.0}},"2025":{"revenue":61021.0,"opex":39450.0,"fee_income":56325.0,"mgmt_fee":41427.0,"sga":37697.0,"op_income":21571.0,"net_income":18691.0,"fee_acquisition":0.0,"fee_asset_mgmt":14897.0,"fee_fund_mgmt":41427.0,"fee_other":0.0,"assets":199194.0,"liabilities":19823.0,"equity":179372.0,"capital":23986.0,"retained":123249.0,"officers":19.0,"staff":142.0,"total_emp":161.0,"ilim_fee":14352.0,"ilim_other":0.0,"health":{"정상":9836.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9836.0}}},"키움투자":{"2021":{"revenue":97229.0,"opex":58235.0,"fee_income":82700.0,"mgmt_fee":65912.0,"sga":45316.0,"op_income":38993.0,"net_income":30993.0,"fee_acquisition":0.0,"fee_asset_mgmt":14829.0,"fee_fund_mgmt":65912.0,"fee_other":1958.0,"assets":249468.0,"liabilities":26590.0,"equity":222878.0,"capital":71017.0,"retained":134755.0,"officers":28.0,"staff":179.0,"total_emp":207.0,"ilim_fee":17163.0,"ilim_other":0.0,"health":{"정상":16418.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":814.0,"합계":17232.0}},"2022":{"revenue":90025.0,"opex":62769.0,"fee_income":80070.0,"mgmt_fee":64480.0,"sga":44818.0,"op_income":27255.0,"net_income":19467.0,"fee_acquisition":0.0,"fee_asset_mgmt":13570.0,"fee_fund_mgmt":64480.0,"fee_other":2020.0,"assets":252449.0,"liabilities":19336.0,"equity":233113.0,"capital":71017.0,"retained":144989.0,"officers":28.0,"staff":206.0,"total_emp":234.0,"ilim_fee":15591.0,"ilim_other":0.0,"health":{"정상":17045.0,"요주의":0.0,"고정":409.0,"회수의문":0.0,"추정손실":1669.0,"합계":19123.0}},"2023":{"revenue":81322.0,"opex":58610.0,"fee_income":71422.0,"mgmt_fee":53147.0,"sga":49038.0,"op_income":22713.0,"net_income":19326.0,"fee_acquisition":0.0,"fee_asset_mgmt":15851.0,"fee_fund_mgmt":53147.0,"fee_other":2424.0,"assets":261754.0,"liabilities":16417.0,"equity":245337.0,"capital":71017.0,"retained":157213.0,"officers":30.0,"staff":208.0,"total_emp":238.0,"ilim_fee":17575.0,"ilim_other":0.0,"health":{"정상":21787.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":379.0,"합계":22166.0}},"2024":{"revenue":85842.0,"opex":62975.0,"fee_income":77622.0,"mgmt_fee":59005.0,"sga":53814.0,"op_income":22867.0,"net_income":17649.0,"fee_acquisition":0.0,"fee_asset_mgmt":15969.0,"fee_fund_mgmt":59005.0,"fee_other":2647.0,"assets":285846.0,"liabilities":29962.0,"equity":255884.0,"capital":71017.0,"retained":167761.0,"officers":28.0,"staff":208.0,"total_emp":236.0,"ilim_fee":18603.0,"ilim_other":0.0,"health":{"정상":23159.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":379.0,"합계":23538.0}},"2025":{"revenue":125109.0,"opex":75060.0,"fee_income":92094.0,"mgmt_fee":70115.0,"sga":61783.0,"op_income":50049.0,"net_income":46223.0,"fee_acquisition":0.0,"fee_asset_mgmt":18457.0,"fee_fund_mgmt":70115.0,"fee_other":3522.0,"assets":272837.0,"liabilities":37832.0,"equity":235005.0,"capital":71017.0,"retained":146882.0,"officers":28.0,"staff":205.0,"total_emp":233.0,"ilim_fee":20474.0,"ilim_other":0.0,"health":{"정상":25892.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":515.0,"합계":26407.0}}},"한국투자신탁":{"2021":{"revenue":148123.0,"opex":96821.0,"fee_income":143683.0,"mgmt_fee":105963.0,"sga":65277.0,"op_income":51302.0,"net_income":33086.0,"fee_acquisition":0.0,"fee_asset_mgmt":37562.0,"fee_fund_mgmt":105963.0,"fee_other":158.0,"assets":198590.0,"liabilities":46795.0,"equity":151796.0,"capital":66050.0,"retained":74658.0,"officers":14.0,"staff":273.0,"total_emp":287.0,"ilim_fee":33931.0,"ilim_other":0.0,"health":{"정상":24428.0,"요주의":0.0,"고정":1403.0,"회수의문":0.0,"추정손실":22.0,"합계":25852.0}},"2022":{"revenue":137094.0,"opex":86816.0,"fee_income":126910.0,"mgmt_fee":94496.0,"sga":60265.0,"op_income":50278.0,"net_income":31087.0,"fee_acquisition":0.0,"fee_asset_mgmt":32412.0,"fee_fund_mgmt":94496.0,"fee_other":2.0,"assets":267277.0,"liabilities":83933.0,"equity":183344.0,"capital":66050.0,"retained":105745.0,"officers":13.0,"staff":245.0,"total_emp":258.0,"ilim_fee":30353.0,"ilim_other":0.0,"health":{"정상":18491.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":18491.0}},"2023":{"revenue":110985.0,"opex":80500.0,"fee_income":106290.0,"mgmt_fee":77697.0,"sga":58727.0,"op_income":30486.0,"net_income":32461.0,"fee_acquisition":0.0,"fee_asset_mgmt":28594.0,"fee_fund_mgmt":77697.0,"fee_other":0.0,"assets":279898.0,"liabilities":64328.0,"equity":215570.0,"capital":66050.0,"retained":138206.0,"officers":14.0,"staff":250.0,"total_emp":264.0,"ilim_fee":28270.0,"ilim_other":0.0,"health":{"정상":18837.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":18837.0}},"2024":{"revenue":128926.0,"opex":89661.0,"fee_income":121041.0,"mgmt_fee":89566.0,"sga":69234.0,"op_income":39266.0,"net_income":87948.0,"fee_acquisition":0.0,"fee_asset_mgmt":31475.0,"fee_fund_mgmt":89566.0,"fee_other":0.0,"assets":286231.0,"liabilities":72784.0,"equity":213447.0,"capital":66050.0,"retained":136194.0,"officers":14.0,"staff":241.0,"total_emp":255.0,"ilim_fee":30092.0,"ilim_other":1186.0,"health":{"정상":20821.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":20821.0}},"2025":{"revenue":163210.0,"opex":94904.0,"fee_income":156602.0,"mgmt_fee":118262.0,"sga":75049.0,"op_income":68306.0,"net_income":64153.0,"fee_acquisition":0.0,"fee_asset_mgmt":38340.0,"fee_fund_mgmt":118262.0,"fee_other":0.0,"assets":760037.0,"liabilities":566835.0,"equity":193202.0,"capital":66050.0,"retained":114713.0,"officers":13.0,"staff":269.0,"total_emp":282.0,"ilim_fee":36332.0,"ilim_other":1631.0,"health":{"정상":27979.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":27979.0}}},"한화":{"2021":{"revenue":130406.0,"opex":97473.0,"fee_income":121404.0,"mgmt_fee":70406.0,"sga":79415.0,"op_income":32932.0,"net_income":18586.0,"fee_acquisition":1.0,"fee_asset_mgmt":46065.0,"fee_fund_mgmt":70406.0,"fee_other":4932.0,"assets":1129792.0,"liabilities":295351.0,"equity":834441.0,"capital":570000.0,"retained":261057.0,"officers":26.0,"staff":369.0,"total_emp":395.0,"ilim_fee":45982.0,"ilim_other":0.0,"health":{"정상":52291.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":52291.0}},"2022":{"revenue":139376.0,"opex":105389.0,"fee_income":133220.0,"mgmt_fee":89364.0,"sga":79301.0,"op_income":33987.0,"net_income":-3563.0,"fee_acquisition":3.0,"fee_asset_mgmt":38714.0,"fee_fund_mgmt":89364.0,"fee_other":5138.0,"assets":1380785.0,"liabilities":31536.0,"equity":1349249.0,"capital":1070000.0,"retained":274863.0,"officers":29.0,"staff":354.0,"total_emp":383.0,"ilim_fee":38576.0,"ilim_other":0.0,"health":{"정상":53498.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":53498.0}},"2023":{"revenue":131627.0,"opex":97521.0,"fee_income":116895.0,"mgmt_fee":81326.0,"sga":79130.0,"op_income":34106.0,"net_income":29682.0,"fee_acquisition":5.0,"fee_asset_mgmt":33264.0,"fee_fund_mgmt":81326.0,"fee_other":2299.0,"assets":1415537.0,"liabilities":40327.0,"equity":1375209.0,"capital":1070000.0,"retained":303758.0,"officers":29.0,"staff":359.0,"total_emp":388.0,"ilim_fee":33182.0,"ilim_other":0.0,"health":{"정상":62400.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":62400.0}},"2024":{"revenue":151890.0,"opex":105418.0,"fee_income":135860.0,"mgmt_fee":95791.0,"sga":87198.0,"op_income":46472.0,"net_income":67576.0,"fee_acquisition":6.0,"fee_asset_mgmt":33292.0,"fee_fund_mgmt":95791.0,"fee_other":6771.0,"assets":1482102.0,"liabilities":45816.0,"equity":1436286.0,"capital":1070000.0,"retained":371334.0,"officers":31.0,"staff":369.0,"total_emp":400.0,"ilim_fee":33074.0,"ilim_other":0.0,"health":{"정상":62841.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":62841.0}},"2025":{"revenue":161551.0,"opex":116771.0,"fee_income":138777.0,"mgmt_fee":92799.0,"sga":92391.0,"op_income":44780.0,"net_income":49712.0,"fee_acquisition":8.0,"fee_asset_mgmt":42062.0,"fee_fund_mgmt":92799.0,"fee_other":3908.0,"assets":1476180.0,"liabilities":85805.0,"equity":1390375.0,"capital":1070000.0,"retained":404467.0,"officers":37.0,"staff":377.0,"total_emp":414.0,"ilim_fee":36426.0,"ilim_other":0.0,"health":{"정상":69009.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":69009.0}}}},"quarterly":{"KB":{"2021Q4":{"revenue":50733.0,"opex":26509.0,"fee_income":46547.0,"mgmt_fee":30593.0,"sga":23743.0,"op_income":24225.0,"net_income":18184.0,"fee_acquisition":0.0,"fee_asset_mgmt":9362.0,"fee_fund_mgmt":30593.0,"fee_other":6592.0,"assets":18335.0,"liabilities":5217.0,"equity":13118.0,"capital":10100.0,"retained":3161.0,"officers":16.0,"staff":319.0,"total_emp":335.0,"ilim_fee":35144.0,"ilim_other":0.0,"health":{"정상":32015.0,"요주의":0.0,"고정":525.0,"회수의문":0.0,"추정손실":279.0,"합계":32819.0}},"2022Q1":{"revenue":41391.0,"opex":22502.0,"fee_income":40132.0,"mgmt_fee":29365.0,"sga":17136.0,"op_income":18890.0,"net_income":13772.0,"fee_acquisition":0.0,"fee_asset_mgmt":8993.0,"fee_fund_mgmt":29365.0,"fee_other":1774.0,"assets":19686.0,"liabilities":5756.0,"equity":13930.0,"capital":10100.0,"retained":3973.0,"officers":16.0,"staff":331.0,"total_emp":347.0,"ilim_fee":8765.0,"ilim_other":0.0,"health":{"정상":33389.0,"요주의":0.0,"고정":368.0,"회수의문":0.0,"추정손실":279.0,"합계":34036.0}},"2022Q2":{"revenue":44018.0,"opex":25589.0,"fee_income":42662.0,"mgmt_fee":28445.0,"sga":17225.0,"op_income":18430.0,"net_income":13609.0,"fee_acquisition":0.0,"fee_asset_mgmt":12928.0,"fee_fund_mgmt":28445.0,"fee_other":1289.0,"assets":16053.0,"liabilities":2893.0,"equity":13160.0,"capital":10100.0,"retained":3208.0,"officers":16.0,"staff":339.0,"total_emp":355.0,"ilim_fee":9303.0,"ilim_other":0.0,"health":{"정상":34713.0,"요주의":0.0,"고정":480.0,"회수의문":0.0,"추정손실":279.0,"합계":35473.0}},"2022Q3":{"revenue":55444.0,"opex":22742.0,"fee_income":54708.0,"mgmt_fee":29447.0,"sga":19259.0,"op_income":32702.0,"net_income":23934.0,"fee_acquisition":0.0,"fee_asset_mgmt":10444.0,"fee_fund_mgmt":29447.0,"fee_other":14817.0,"assets":15389.0,"liabilities":2643.0,"equity":12746.0,"capital":10100.0,"retained":2794.0,"officers":15.0,"staff":347.0,"total_emp":362.0,"ilim_fee":7207.0,"ilim_other":3008.0,"health":{"정상":32208.0,"요주의":0.0,"고정":597.0,"회수의문":0.0,"추정손실":279.0,"합계":33085.0}},"2022Q4":{"revenue":47240.0,"opex":27054.0,"fee_income":38533.0,"mgmt_fee":27332.0,"sga":23365.0,"op_income":20186.0,"net_income":13638.0,"fee_acquisition":0.0,"fee_asset_mgmt":7934.0,"fee_fund_mgmt":27332.0,"fee_other":3267.0,"assets":15346.0,"liabilities":2792.0,"equity":12554.0,"capital":10100.0,"retained":2597.0,"officers":15.0,"staff":353.0,"total_emp":368.0,"ilim_fee":7946.0,"ilim_other":0.0,"health":{"정상":31811.0,"요주의":0.0,"고정":528.0,"회수의문":0.0,"추정손실":279.0,"합계":32618.0}},"2023Q1":{"revenue":43255.0,"opex":21870.0,"fee_income":38857.0,"mgmt_fee":29182.0,"sga":17584.0,"op_income":21385.0,"net_income":15685.0,"fee_acquisition":0.0,"fee_asset_mgmt":8899.0,"fee_fund_mgmt":29182.0,"fee_other":776.0,"assets":14468.0,"liabilities":1994.0,"equity":12474.0,"capital":10100.0,"retained":2510.0,"officers":17.0,"staff":350.0,"total_emp":367.0,"ilim_fee":8758.0,"ilim_other":0.0,"health":{"정상":32479.0,"요주의":0.0,"고정":865.0,"회수의문":0.0,"추정손실":279.0,"합계":33623.0}},"2023Q2":{"revenue":42914.0,"opex":23967.0,"fee_income":39532.0,"mgmt_fee":29421.0,"sga":19565.0,"op_income":18947.0,"net_income":14246.0,"fee_acquisition":0.0,"fee_asset_mgmt":9050.0,"fee_fund_mgmt":29421.0,"fee_other":1062.0,"assets":14270.0,"liabilities":2000.0,"equity":12270.0,"capital":10100.0,"retained":2316.0,"officers":17.0,"staff":360.0,"total_emp":377.0,"ilim_fee":8805.0,"ilim_other":104.0,"health":{"정상":33103.0,"요주의":0.0,"고정":1085.0,"회수의문":0.0,"추정손실":269.0,"합계":34457.0}},"2023Q3":{"revenue":45433.0,"opex":26217.0,"fee_income":43602.0,"mgmt_fee":31729.0,"sga":20748.0,"op_income":19216.0,"net_income":14495.0,"fee_acquisition":0.0,"fee_asset_mgmt":11120.0,"fee_fund_mgmt":31729.0,"fee_other":753.0,"assets":14106.0,"liabilities":1892.0,"equity":12214.0,"capital":10100.0,"retained":2262.0,"officers":17.0,"staff":362.0,"total_emp":379.0,"ilim_fee":8858.0,"ilim_other":2133.0,"health":{"정상":35652.0,"요주의":0.0,"고정":1452.0,"회수의문":0.0,"추정손실":269.0,"합계":37374.0}},"2023Q4":{"revenue":50118.0,"opex":27989.0,"fee_income":45550.0,"mgmt_fee":35597.0,"sga":24801.0,"op_income":22129.0,"net_income":15391.0,"fee_acquisition":0.0,"fee_asset_mgmt":8749.0,"fee_fund_mgmt":35597.0,"fee_other":1204.0,"assets":13380.0,"liabilities":1874.0,"equity":11506.0,"capital":10100.0,"retained":1546.0,"officers":17.0,"staff":372.0,"total_emp":389.0,"ilim_fee":8619.0,"ilim_other":0.0,"health":{"정상":35955.0,"요주의":0.0,"고정":1211.0,"회수의문":0.0,"추정손실":269.0,"합계":37435.0}},"2024Q1":{"revenue":47931.0,"opex":26020.0,"fee_income":42637.0,"mgmt_fee":32327.0,"sga":20348.0,"op_income":21911.0,"net_income":16259.0,"fee_acquisition":0.0,"fee_asset_mgmt":8781.0,"fee_fund_mgmt":32327.0,"fee_other":1529.0,"assets":15730.0,"liabilities":1789.0,"equity":13941.0,"capital":10100.0,"retained":3978.0,"officers":17.0,"staff":370.0,"total_emp":387.0,"ilim_fee":7483.0,"ilim_other":0.0,"health":{"정상":36083.0,"요주의":0.0,"고정":758.0,"회수의문":0.0,"추정손실":269.0,"합계":37111.0}},"2024Q2":{"revenue":46557.0,"opex":25368.0,"fee_income":43653.0,"mgmt_fee":33491.0,"sga":22463.0,"op_income":21189.0,"net_income":16176.0,"fee_acquisition":0.0,"fee_asset_mgmt":8841.0,"fee_fund_mgmt":33491.0,"fee_other":1321.0,"assets":14926.0,"liabilities":2400.0,"equity":12526.0,"capital":10100.0,"retained":2563.0,"officers":17.0,"staff":361.0,"total_emp":378.0,"ilim_fee":9849.0,"ilim_other":30.0,"health":{"정상":37304.0,"요주의":0.0,"고정":1456.0,"회수의문":0.0,"추정손실":269.0,"합계":39030.0}},"2024Q3":{"revenue":71094.0,"opex":37297.0,"fee_income":64539.0,"mgmt_fee":54020.0,"sga":29719.0,"op_income":33797.0,"net_income":25445.0,"fee_acquisition":0.0,"fee_asset_mgmt":9275.0,"fee_fund_mgmt":54020.0,"fee_other":1244.0,"assets":13544.0,"liabilities":1879.0,"equity":11665.0,"capital":10100.0,"retained":1702.0,"officers":17.0,"staff":373.0,"total_emp":390.0,"ilim_fee":8788.0,"ilim_other":157.0,"health":{"정상":36685.0,"요주의":0.0,"고정":1090.0,"회수의문":0.0,"추정손실":269.0,"합계":38044.0}},"2024Q4":{"revenue":49689.0,"opex":38233.0,"fee_income":46681.0,"mgmt_fee":36891.0,"sga":33933.0,"op_income":11456.0,"net_income":8290.0,"fee_acquisition":0.0,"fee_asset_mgmt":8143.0,"fee_fund_mgmt":36891.0,"fee_other":1647.0,"assets":13477.0,"liabilities":1927.0,"equity":11550.0,"capital":10100.0,"retained":1589.0,"officers":17.0,"staff":375.0,"total_emp":392.0,"ilim_fee":7981.0,"ilim_other":32.0,"health":{"정상":37242.0,"요주의":0.0,"고정":1225.0,"회수의문":0.0,"추정손실":269.0,"합계":38736.0}},"2025Q1":{"revenue":50004.0,"opex":25894.0,"fee_income":46815.0,"mgmt_fee":37159.0,"sga":19663.0,"op_income":24110.0,"net_income":17953.0,"fee_acquisition":0.0,"fee_asset_mgmt":8237.0,"fee_fund_mgmt":37159.0,"fee_other":1418.0,"assets":13671.0,"liabilities":1671.0,"equity":12000.0,"capital":10100.0,"retained":2040.0,"officers":19.0,"staff":366.0,"total_emp":385.0,"ilim_fee":8107.0,"ilim_other":0.0,"health":{"정상":34597.0,"요주의":0.0,"고정":2997.0,"회수의문":0.0,"추정손실":269.0,"합계":37863.0}},"2025Q2":{"revenue":108633.0,"opex":33992.0,"fee_income":84894.0,"mgmt_fee":74750.0,"sga":30917.0,"op_income":74640.0,"net_income":56475.0,"fee_acquisition":0.0,"fee_asset_mgmt":8853.0,"fee_fund_mgmt":74750.0,"fee_other":1291.0,"assets":13212.0,"liabilities":1440.0,"equity":11772.0,"capital":10100.0,"retained":1815.0,"officers":26.0,"staff":398.0,"total_emp":424.0,"ilim_fee":8723.0,"ilim_other":0.0,"health":{"정상":48002.0,"요주의":0.0,"고정":1328.0,"회수의문":0.0,"추정손실":1702.0,"합계":51032.0}},"2025Q3":{"revenue":59834.0,"opex":28472.0,"fee_income":52385.0,"mgmt_fee":40801.0,"sga":23641.0,"op_income":31362.0,"net_income":23372.0,"fee_acquisition":0.0,"fee_asset_mgmt":10099.0,"fee_fund_mgmt":40801.0,"fee_other":1484.0,"assets":18104.0,"liabilities":6333.0,"equity":11771.0,"capital":10100.0,"retained":1814.0,"officers":18.0,"staff":381.0,"total_emp":399.0,"ilim_fee":9731.0,"ilim_other":234.0,"health":{"정상":30594.0,"요주의":7186.0,"고정":4581.0,"회수의문":0.0,"추정손실":1777.0,"합계":44138.0}},"2025Q4":{"revenue":73007.0,"opex":47112.0,"fee_income":67155.0,"mgmt_fee":54278.0,"sga":37935.0,"op_income":25895.0,"net_income":17236.0,"fee_acquisition":0.0,"fee_asset_mgmt":11137.0,"fee_fund_mgmt":54278.0,"fee_other":1740.0,"assets":21297.0,"liabilities":7647.0,"equity":13651.0,"capital":10100.0,"retained":3725.0,"officers":18.0,"staff":376.0,"total_emp":394.0,"ilim_fee":10773.0,"ilim_other":232.0,"health":{"정상":45414.0,"요주의":84.0,"고정":378.0,"회수의문":0.0,"추정손실":2045.0,"합계":47921.0}}},"교보악사":{"2021Q4":{"revenue":11605.0,"opex":6626.0,"fee_income":11381.0,"mgmt_fee":6872.0,"sga":6394.0,"op_income":4979.0,"net_income":3927.0,"fee_acquisition":0.0,"fee_asset_mgmt":4266.0,"fee_fund_mgmt":6872.0,"fee_other":243.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":13.0,"staff":114.0,"total_emp":127.0,"ilim_fee":17498.0,"ilim_other":0.0,"health":{"정상":9665.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9665.0}},"2022Q1":{"revenue":10991.0,"opex":6094.0,"fee_income":10777.0,"mgmt_fee":6574.0,"sga":5758.0,"op_income":4897.0,"net_income":3734.0,"fee_acquisition":0.0,"fee_asset_mgmt":4033.0,"fee_fund_mgmt":6574.0,"fee_other":171.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":13.0,"staff":111.0,"total_emp":124.0,"ilim_fee":4033.0,"ilim_other":0.0,"health":{"정상":8649.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":8649.0}},"2022Q2":{"revenue":10515.0,"opex":6344.0,"fee_income":10331.0,"mgmt_fee":6222.0,"sga":5910.0,"op_income":4171.0,"net_income":3064.0,"fee_acquisition":0.0,"fee_asset_mgmt":3982.0,"fee_fund_mgmt":6222.0,"fee_other":127.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":13.0,"staff":111.0,"total_emp":124.0,"ilim_fee":3982.0,"ilim_other":0.0,"health":{"정상":8777.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":8777.0}},"2022Q3":{"revenue":10284.0,"opex":6368.0,"fee_income":10005.0,"mgmt_fee":5886.0,"sga":6032.0,"op_income":3916.0,"net_income":2936.0,"fee_acquisition":0.0,"fee_asset_mgmt":3843.0,"fee_fund_mgmt":5886.0,"fee_other":276.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":13.0,"staff":114.0,"total_emp":127.0,"ilim_fee":3843.0,"ilim_other":0.0,"health":{"정상":8679.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":8679.0}},"2022Q4":{"revenue":9717.0,"opex":6632.0,"fee_income":9290.0,"mgmt_fee":5444.0,"sga":6429.0,"op_income":3085.0,"net_income":2607.0,"fee_acquisition":0.0,"fee_asset_mgmt":3673.0,"fee_fund_mgmt":5444.0,"fee_other":173.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":13.0,"staff":118.0,"total_emp":131.0,"ilim_fee":3673.0,"ilim_other":0.0,"health":{"정상":9712.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9712.0}},"2023Q1":{"revenue":10053.0,"opex":6294.0,"fee_income":9401.0,"mgmt_fee":5359.0,"sga":6052.0,"op_income":3759.0,"net_income":2946.0,"fee_acquisition":0.0,"fee_asset_mgmt":3715.0,"fee_fund_mgmt":5359.0,"fee_other":327.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":11.0,"staff":115.0,"total_emp":126.0,"ilim_fee":3715.0,"ilim_other":0.0,"health":{"정상":9213.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9213.0}},"2023Q2":{"revenue":9895.0,"opex":6228.0,"fee_income":9364.0,"mgmt_fee":5270.0,"sga":5969.0,"op_income":3667.0,"net_income":2902.0,"fee_acquisition":0.0,"fee_asset_mgmt":4017.0,"fee_fund_mgmt":5270.0,"fee_other":77.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":12.0,"staff":114.0,"total_emp":126.0,"ilim_fee":4017.0,"ilim_other":0.0,"health":{"정상":9739.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9739.0}},"2023Q3":{"revenue":10335.0,"opex":6228.0,"fee_income":9902.0,"mgmt_fee":5470.0,"sga":5970.0,"op_income":4108.0,"net_income":3239.0,"fee_acquisition":0.0,"fee_asset_mgmt":4249.0,"fee_fund_mgmt":5470.0,"fee_other":182.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":13.0,"staff":109.0,"total_emp":122.0,"ilim_fee":4249.0,"ilim_other":0.0,"health":{"정상":9790.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9790.0}},"2023Q4":{"revenue":10862.0,"opex":6558.0,"fee_income":10189.0,"mgmt_fee":5355.0,"sga":6332.0,"op_income":4303.0,"net_income":3370.0,"fee_acquisition":0.0,"fee_asset_mgmt":4386.0,"fee_fund_mgmt":5355.0,"fee_other":448.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":111.0,"total_emp":125.0,"ilim_fee":4387.0,"ilim_other":0.0,"health":{"정상":11007.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":11007.0}},"2024Q1":{"revenue":10632.0,"opex":6339.0,"fee_income":9974.0,"mgmt_fee":5452.0,"sga":6097.0,"op_income":4293.0,"net_income":3378.0,"fee_acquisition":0.0,"fee_asset_mgmt":4217.0,"fee_fund_mgmt":5452.0,"fee_other":305.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":110.0,"total_emp":124.0,"ilim_fee":4217.0,"ilim_other":0.0,"health":{"정상":10170.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":10170.0}},"2024Q2":{"revenue":10473.0,"opex":6237.0,"fee_income":9948.0,"mgmt_fee":5434.0,"sga":5976.0,"op_income":4236.0,"net_income":3257.0,"fee_acquisition":0.0,"fee_asset_mgmt":4292.0,"fee_fund_mgmt":5434.0,"fee_other":222.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":108.0,"total_emp":122.0,"ilim_fee":4293.0,"ilim_other":0.0,"health":{"정상":10863.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":10863.0}},"2024Q3":{"revenue":11025.0,"opex":6330.0,"fee_income":10557.0,"mgmt_fee":5516.0,"sga":6052.0,"op_income":4695.0,"net_income":4162.0,"fee_acquisition":0.0,"fee_asset_mgmt":4781.0,"fee_fund_mgmt":5516.0,"fee_other":260.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":106.0,"total_emp":120.0,"ilim_fee":4780.0,"ilim_other":0.0,"health":{"정상":10391.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":10391.0}},"2024Q4":{"revenue":11184.0,"opex":6995.0,"fee_income":10691.0,"mgmt_fee":5422.0,"sga":6725.0,"op_income":4189.0,"net_income":3261.0,"fee_acquisition":0.0,"fee_asset_mgmt":4945.0,"fee_fund_mgmt":5422.0,"fee_other":323.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":108.0,"total_emp":122.0,"ilim_fee":4857.0,"ilim_other":89.0,"health":{"정상":10112.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":10112.0}},"2025Q1":{"revenue":10986.0,"opex":6594.0,"fee_income":10435.0,"mgmt_fee":5391.0,"sga":6350.0,"op_income":4392.0,"net_income":3404.0,"fee_acquisition":0.0,"fee_asset_mgmt":4729.0,"fee_fund_mgmt":5391.0,"fee_other":315.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":107.0,"total_emp":121.0,"ilim_fee":4719.0,"ilim_other":10.0,"health":{"정상":8878.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":8878.0}},"2025Q2":{"revenue":11554.0,"opex":6720.0,"fee_income":10947.0,"mgmt_fee":5801.0,"sga":6347.0,"op_income":4834.0,"net_income":3731.0,"fee_acquisition":0.0,"fee_asset_mgmt":4866.0,"fee_fund_mgmt":5801.0,"fee_other":281.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":107.0,"total_emp":121.0,"ilim_fee":4865.0,"ilim_other":0.0,"health":{"정상":9402.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9402.0}},"2025Q3":{"revenue":12500.0,"opex":6725.0,"fee_income":12051.0,"mgmt_fee":6279.0,"sga":6508.0,"op_income":5774.0,"net_income":4473.0,"fee_acquisition":0.0,"fee_asset_mgmt":5357.0,"fee_fund_mgmt":6279.0,"fee_other":415.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":110.0,"total_emp":124.0,"ilim_fee":5357.0,"ilim_other":0.0,"health":{"정상":9781.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9781.0}},"2025Q4":{"revenue":12919.0,"opex":7258.0,"fee_income":12431.0,"mgmt_fee":6294.0,"sga":6953.0,"op_income":5661.0,"net_income":4198.0,"fee_acquisition":0.0,"fee_asset_mgmt":5898.0,"fee_fund_mgmt":6294.0,"fee_other":239.0,"assets":0,"liabilities":0,"equity":0,"capital":0,"retained":0,"officers":14.0,"staff":112.0,"total_emp":126.0,"ilim_fee":5889.0,"ilim_other":9.0,"health":{"정상":10951.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":20.0,"합계":10971.0}}},"미래에셋":{"2021Q4":{"revenue":140134.0,"opex":96959.0,"fee_income":108177.0,"mgmt_fee":69338.0,"sga":77847.0,"op_income":43175.0,"net_income":-49850.0,"fee_acquisition":0.0,"fee_asset_mgmt":11089.0,"fee_fund_mgmt":69338.0,"fee_other":27750.0,"assets":3179119.0,"liabilities":921126.0,"equity":2257993.0,"capital":67861.0,"retained":1953202.0,"officers":124.0,"staff":445.0,"total_emp":569.0,"ilim_fee":36506.0,"ilim_other":3302.0,"health":{"정상":222288.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":222288.0}},"2022Q1":{"revenue":99349.0,"opex":60601.0,"fee_income":87990.0,"mgmt_fee":69430.0,"sga":34804.0,"op_income":38749.0,"net_income":89369.0,"fee_acquisition":0.0,"fee_asset_mgmt":11684.0,"fee_fund_mgmt":69430.0,"fee_other":6877.0,"assets":3287420.0,"liabilities":971632.0,"equity":2315788.0,"capital":67861.0,"retained":2039856.0,"officers":118.0,"staff":486.0,"total_emp":604.0,"ilim_fee":8263.0,"ilim_other":1968.0,"health":{"정상":236252.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":236252.0}},"2022Q2":{"revenue":96585.0,"opex":59779.0,"fee_income":80766.0,"mgmt_fee":69304.0,"sga":38280.0,"op_income":36807.0,"net_income":70114.0,"fee_acquisition":0.0,"fee_asset_mgmt":9517.0,"fee_fund_mgmt":69304.0,"fee_other":1946.0,"assets":3356412.0,"liabilities":968588.0,"equity":2387824.0,"capital":67861.0,"retained":2109970.0,"officers":115.0,"staff":500.0,"total_emp":615.0,"ilim_fee":8270.0,"ilim_other":8.0,"health":{"정상":231260.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":231260.0}},"2022Q3":{"revenue":90189.0,"opex":58544.0,"fee_income":78897.0,"mgmt_fee":69027.0,"sga":40094.0,"op_income":31645.0,"net_income":78945.0,"fee_acquisition":0.0,"fee_asset_mgmt":9288.0,"fee_fund_mgmt":69027.0,"fee_other":582.0,"assets":3512612.0,"liabilities":982715.0,"equity":2529897.0,"capital":67861.0,"retained":2188915.0,"officers":115.0,"staff":495.0,"total_emp":610.0,"ilim_fee":8050.0,"ilim_other":0.0,"health":{"정상":243777.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":243777.0}},"2022Q4":{"revenue":85222.0,"opex":86610.0,"fee_income":84505.0,"mgmt_fee":66081.0,"sga":68653.0,"op_income":-1388.0,"net_income":287756.0,"fee_acquisition":0.0,"fee_asset_mgmt":8814.0,"fee_fund_mgmt":66081.0,"fee_other":9610.0,"assets":3561780.0,"liabilities":889949.0,"equity":2671831.0,"capital":67861.0,"retained":2476043.0,"officers":116.0,"staff":495.0,"total_emp":611.0,"ilim_fee":7725.0,"ilim_other":0.0,"health":{"정상":228872.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":228872.0}},"2023Q1":{"revenue":92551.0,"opex":57695.0,"fee_income":75909.0,"mgmt_fee":64970.0,"sga":36773.0,"op_income":34856.0,"net_income":104577.0,"fee_acquisition":0.0,"fee_asset_mgmt":8671.0,"fee_fund_mgmt":64970.0,"fee_other":2268.0,"assets":4038691.0,"liabilities":985991.0,"equity":3052699.0,"capital":67861.0,"retained":2688750.0,"officers":111.0,"staff":497.0,"total_emp":608.0,"ilim_fee":7484.0,"ilim_other":0.0,"health":{"정상":242864.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":242864.0}},"2023Q2":{"revenue":123246.0,"opex":57615.0,"fee_income":116549.0,"mgmt_fee":66098.0,"sga":39230.0,"op_income":65632.0,"net_income":82540.0,"fee_acquisition":0.0,"fee_asset_mgmt":9288.0,"fee_fund_mgmt":66098.0,"fee_other":41163.0,"assets":4116192.0,"liabilities":971861.0,"equity":3144331.0,"capital":67861.0,"retained":2771291.0,"officers":107.0,"staff":480.0,"total_emp":587.0,"ilim_fee":7945.0,"ilim_other":116.0,"health":{"정상":249399.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":249399.0}},"2023Q3":{"revenue":89476.0,"opex":59818.0,"fee_income":84858.0,"mgmt_fee":72393.0,"sga":37878.0,"op_income":29658.0,"net_income":190952.0,"fee_acquisition":0.0,"fee_asset_mgmt":8926.0,"fee_fund_mgmt":72393.0,"fee_other":3540.0,"assets":4239645.0,"liabilities":918625.0,"equity":3321020.0,"capital":67861.0,"retained":2962242.0,"officers":105.0,"staff":459.0,"total_emp":564.0,"ilim_fee":7999.0,"ilim_other":0.0,"health":{"정상":254962.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":254962.0}},"2023Q4":{"revenue":86093.0,"opex":121041.0,"fee_income":77334.0,"mgmt_fee":68062.0,"sga":70159.0,"op_income":-34949.0,"net_income":70900.0,"fee_acquisition":0.0,"fee_asset_mgmt":8506.0,"fee_fund_mgmt":68062.0,"fee_other":766.0,"assets":4363913.0,"liabilities":1017050.0,"equity":3346862.0,"capital":67861.0,"retained":3027757.0,"officers":108.0,"staff":451.0,"total_emp":559.0,"ilim_fee":7740.0,"ilim_other":0.0,"health":{"정상":242162.0,"요주의":4445.0,"고정":159.0,"회수의문":0.0,"추정손실":31590.0,"합계":278356.0}},"2024Q1":{"revenue":106583.0,"opex":65434.0,"fee_income":92791.0,"mgmt_fee":75919.0,"sga":35724.0,"op_income":41149.0,"net_income":103097.0,"fee_acquisition":0.0,"fee_asset_mgmt":10048.0,"fee_fund_mgmt":75919.0,"fee_other":6823.0,"assets":4424074.0,"liabilities":989467.0,"equity":3434607.0,"capital":67861.0,"retained":3119900.0,"officers":100.0,"staff":487.0,"total_emp":587.0,"ilim_fee":8180.0,"ilim_other":0.0,"health":{"정상":263137.0,"요주의":0.0,"고정":210.0,"회수의문":489.0,"추정손실":0.0,"합계":263835.0}},"2024Q2":{"revenue":103830.0,"opex":57244.0,"fee_income":91767.0,"mgmt_fee":79401.0,"sga":37658.0,"op_income":46586.0,"net_income":144096.0,"fee_acquisition":0.0,"fee_asset_mgmt":10917.0,"fee_fund_mgmt":79401.0,"fee_other":1449.0,"assets":4652510.0,"liabilities":1078751.0,"equity":3573758.0,"capital":67861.0,"retained":3264230.0,"officers":96.0,"staff":479.0,"total_emp":575.0,"ilim_fee":8729.0,"ilim_other":381.0,"health":{"정상":267958.0,"요주의":0.0,"고정":250.0,"회수의문":489.0,"추정손실":0.0,"합계":268697.0}},"2024Q3":{"revenue":103685.0,"opex":58900.0,"fee_income":98015.0,"mgmt_fee":82274.0,"sga":37295.0,"op_income":44784.0,"net_income":134739.0,"fee_acquisition":0.0,"fee_asset_mgmt":10530.0,"fee_fund_mgmt":82274.0,"fee_other":5211.0,"assets":4609433.0,"liabilities":992865.0,"equity":3616568.0,"capital":67861.0,"retained":3398969.0,"officers":93.0,"staff":468.0,"total_emp":561.0,"ilim_fee":8291.0,"ilim_other":201.0,"health":{"정상":256450.0,"요주의":0.0,"고정":292.0,"회수의문":489.0,"추정손실":0.0,"합계":257231.0}},"2024Q4":{"revenue":109231.0,"opex":100528.0,"fee_income":95447.0,"mgmt_fee":83682.0,"sga":73252.0,"op_income":8703.0,"net_income":68800.0,"fee_acquisition":0.0,"fee_asset_mgmt":10916.0,"fee_fund_mgmt":83682.0,"fee_other":849.0,"assets":4937606.0,"liabilities":1062616.0,"equity":3874990.0,"capital":67861.0,"retained":3479685.0,"officers":101.0,"staff":462.0,"total_emp":563.0,"ilim_fee":8435.0,"ilim_other":0.0,"health":{"정상":278474.0,"요주의":0.0,"고정":0.0,"회수의문":489.0,"추정손실":0.0,"합계":278962.0}},"2025Q1":{"revenue":109742.0,"opex":61787.0,"fee_income":96629.0,"mgmt_fee":84906.0,"sga":39104.0,"op_income":47955.0,"net_income":141074.0,"fee_acquisition":0.0,"fee_asset_mgmt":11103.0,"fee_fund_mgmt":84906.0,"fee_other":619.0,"assets":5181031.0,"liabilities":1027155.0,"equity":4153877.0,"capital":67861.0,"retained":3605599.0,"officers":96.0,"staff":460.0,"total_emp":556.0,"ilim_fee":8617.0,"ilim_other":105.0,"health":{"정상":96167.0,"요주의":0.0,"고정":0.0,"회수의문":501.0,"추정손실":64.0,"합계":96732.0}},"2025Q2":{"revenue":105215.0,"opex":64755.0,"fee_income":96391.0,"mgmt_fee":84362.0,"sga":39114.0,"op_income":40460.0,"net_income":185641.0,"fee_acquisition":0.0,"fee_asset_mgmt":11605.0,"fee_fund_mgmt":84362.0,"fee_other":425.0,"assets":5203692.0,"liabilities":1035696.0,"equity":4167996.0,"capital":67861.0,"retained":3791240.0,"officers":97.0,"staff":460.0,"total_emp":557.0,"ilim_fee":8677.0,"ilim_other":586.0,"health":{"정상":102157.0,"요주의":0.0,"고정":0.0,"회수의문":501.0,"추정손실":64.0,"합계":102722.0}},"2025Q3":{"revenue":255981.0,"opex":60950.0,"fee_income":240211.0,"mgmt_fee":226932.0,"sga":39718.0,"op_income":195031.0,"net_income":268184.0,"fee_acquisition":0.0,"fee_asset_mgmt":12700.0,"fee_fund_mgmt":226932.0,"fee_other":578.0,"assets":5560956.0,"liabilities":1074526.0,"equity":4486431.0,"capital":67861.0,"retained":4059424.0,"officers":96.0,"staff":460.0,"total_emp":556.0,"ilim_fee":9921.0,"ilim_other":404.0,"health":{"정상":252432.0,"요주의":0.0,"고정":0.0,"회수의문":501.0,"추정손실":64.0,"합계":252997.0}},"2025Q4":{"revenue":137984.0,"opex":141304.0,"fee_income":118100.0,"mgmt_fee":104388.0,"sga":85668.0,"op_income":-3320.0,"net_income":88836.0,"fee_acquisition":0.0,"fee_asset_mgmt":13300.0,"fee_fund_mgmt":104388.0,"fee_other":413.0,"assets":5751007.0,"liabilities":1149492.0,"equity":4601515.0,"capital":67861.0,"retained":4138401.0,"officers":104.0,"staff":445.0,"total_emp":549.0,"ilim_fee":10800.0,"ilim_other":1.0,"health":{"정상":123119.0,"요주의":0.0,"고정":0.0,"회수의문":501.0,"추정손실":64.0,"합계":123684.0}}},"삼성":{"2021Q4":{"revenue":69757.0,"opex":39957.0,"fee_income":67428.0,"mgmt_fee":45833.0,"sga":32179.0,"op_income":29801.0,"net_income":19667.0,"fee_acquisition":0.0,"fee_asset_mgmt":19980.0,"fee_fund_mgmt":45833.0,"fee_other":1615.0,"assets":674083.0,"liabilities":58800.0,"equity":615282.0,"capital":93430.0,"retained":529782.0,"officers":16.0,"staff":349.0,"total_emp":365.0,"ilim_fee":66384.0,"ilim_other":51.0,"health":{"정상":68191.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":438.0,"합계":68629.0}},"2022Q1":{"revenue":63665.0,"opex":37138.0,"fee_income":62272.0,"mgmt_fee":41131.0,"sga":28510.0,"op_income":26527.0,"net_income":20250.0,"fee_acquisition":0.0,"fee_asset_mgmt":19726.0,"fee_fund_mgmt":41131.0,"fee_other":1415.0,"assets":702407.0,"liabilities":67232.0,"equity":635175.0,"capital":93430.0,"retained":550032.0,"officers":16.0,"staff":368.0,"total_emp":384.0,"ilim_fee":17191.0,"ilim_other":0.0,"health":{"정상":64654.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":438.0,"합계":65092.0}},"2022Q2":{"revenue":64123.0,"opex":40814.0,"fee_income":62433.0,"mgmt_fee":41773.0,"sga":32167.0,"op_income":23309.0,"net_income":21239.0,"fee_acquisition":0.0,"fee_asset_mgmt":18966.0,"fee_fund_mgmt":41773.0,"fee_other":1694.0,"assets":735276.0,"liabilities":79321.0,"equity":655954.0,"capital":93430.0,"retained":571271.0,"officers":17.0,"staff":391.0,"total_emp":408.0,"ilim_fee":17256.0,"ilim_other":0.0,"health":{"정상":64284.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":438.0,"합계":64722.0}},"2022Q3":{"revenue":66234.0,"opex":41587.0,"fee_income":63930.0,"mgmt_fee":42768.0,"sga":32959.0,"op_income":24647.0,"net_income":18871.0,"fee_acquisition":6.0,"fee_asset_mgmt":19017.0,"fee_fund_mgmt":42768.0,"fee_other":2140.0,"assets":873135.0,"liabilities":198567.0,"equity":674567.0,"capital":93430.0,"retained":590143.0,"officers":18.0,"staff":414.0,"total_emp":432.0,"ilim_fee":17317.0,"ilim_other":10.0,"health":{"정상":67604.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":438.0,"합계":68041.0}},"2022Q4":{"revenue":64676.0,"opex":40733.0,"fee_income":61969.0,"mgmt_fee":42450.0,"sga":32834.0,"op_income":23943.0,"net_income":16952.0,"fee_acquisition":19.0,"fee_asset_mgmt":17417.0,"fee_fund_mgmt":42450.0,"fee_other":2083.0,"assets":760052.0,"liabilities":68866.0,"equity":691186.0,"capital":93430.0,"retained":607095.0,"officers":19.0,"staff":415.0,"total_emp":434.0,"ilim_fee":15645.0,"ilim_other":0.0,"health":{"정상":67185.0,"요주의":0.0,"고정":419.0,"회수의문":0.0,"추정손실":438.0,"합계":68042.0}},"2023Q1":{"revenue":67760.0,"opex":43212.0,"fee_income":61886.0,"mgmt_fee":43418.0,"sga":33220.0,"op_income":24549.0,"net_income":19210.0,"fee_acquisition":21.0,"fee_asset_mgmt":16268.0,"fee_fund_mgmt":43418.0,"fee_other":2179.0,"assets":891536.0,"liabilities":180863.0,"equity":710673.0,"capital":93430.0,"retained":626305.0,"officers":18.0,"staff":417.0,"total_emp":435.0,"ilim_fee":14815.0,"ilim_other":0.0,"health":{"정상":63489.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":438.0,"합계":64447.0}},"2023Q2":{"revenue":67659.0,"opex":44097.0,"fee_income":63950.0,"mgmt_fee":45171.0,"sga":35394.0,"op_income":23562.0,"net_income":17402.0,"fee_acquisition":27.0,"fee_asset_mgmt":16662.0,"fee_fund_mgmt":45171.0,"fee_other":2090.0,"assets":856060.0,"liabilities":128142.0,"equity":727918.0,"capital":93430.0,"retained":643707.0,"officers":18.0,"staff":420.0,"total_emp":438.0,"ilim_fee":15125.0,"ilim_other":0.0,"health":{"정상":71814.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":438.0,"합계":72772.0}},"2023Q3":{"revenue":73992.0,"opex":41980.0,"fee_income":68764.0,"mgmt_fee":49746.0,"sga":34137.0,"op_income":32012.0,"net_income":23953.0,"fee_acquisition":31.0,"fee_asset_mgmt":16833.0,"fee_fund_mgmt":49746.0,"fee_other":2155.0,"assets":839057.0,"liabilities":87440.0,"equity":751617.0,"capital":93430.0,"retained":667659.0,"officers":18.0,"staff":420.0,"total_emp":438.0,"ilim_fee":15382.0,"ilim_other":0.0,"health":{"정상":82007.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":438.0,"합계":82965.0}},"2023Q4":{"revenue":73397.0,"opex":48871.0,"fee_income":67284.0,"mgmt_fee":48521.0,"sga":36683.0,"op_income":24525.0,"net_income":20634.0,"fee_acquisition":34.0,"fee_asset_mgmt":16827.0,"fee_fund_mgmt":48521.0,"fee_other":1902.0,"assets":867429.0,"liabilities":95753.0,"equity":771676.0,"capital":93430.0,"retained":688293.0,"officers":18.0,"staff":419.0,"total_emp":437.0,"ilim_fee":15360.0,"ilim_other":0.0,"health":{"정상":82097.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":438.0,"합계":83055.0}},"2024Q1":{"revenue":72350.0,"opex":49229.0,"fee_income":68448.0,"mgmt_fee":49456.0,"sga":35069.0,"op_income":23121.0,"net_income":18865.0,"fee_acquisition":36.0,"fee_asset_mgmt":16849.0,"fee_fund_mgmt":49456.0,"fee_other":2106.0,"assets":927105.0,"liabilities":136607.0,"equity":790499.0,"capital":93430.0,"retained":707158.0,"officers":17.0,"staff":426.0,"total_emp":443.0,"ilim_fee":15440.0,"ilim_other":0.0,"health":{"정상":79958.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":438.0,"합계":80916.0}},"2024Q2":{"revenue":75668.0,"opex":47771.0,"fee_income":72427.0,"mgmt_fee":52859.0,"sga":39552.0,"op_income":27898.0,"net_income":23286.0,"fee_acquisition":39.0,"fee_asset_mgmt":17328.0,"fee_fund_mgmt":52859.0,"fee_other":2202.0,"assets":973421.0,"liabilities":159598.0,"equity":813823.0,"capital":93430.0,"retained":730445.0,"officers":17.0,"staff":422.0,"total_emp":439.0,"ilim_fee":15728.0,"ilim_other":107.0,"health":{"정상":87465.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":438.0,"합계":88423.0}},"2024Q3":{"revenue":80211.0,"opex":54002.0,"fee_income":74985.0,"mgmt_fee":55068.0,"sga":42001.0,"op_income":26209.0,"net_income":20388.0,"fee_acquisition":43.0,"fee_asset_mgmt":17608.0,"fee_fund_mgmt":55068.0,"fee_other":2266.0,"assets":1137779.0,"liabilities":303414.0,"equity":834366.0,"capital":93430.0,"retained":750833.0,"officers":17.0,"staff":421.0,"total_emp":438.0,"ilim_fee":16164.0,"ilim_other":0.0,"health":{"정상":90399.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":438.0,"합계":91357.0}},"2024Q4":{"revenue":89382.0,"opex":57097.0,"fee_income":81780.0,"mgmt_fee":61322.0,"sga":39600.0,"op_income":32285.0,"net_income":26681.0,"fee_acquisition":48.0,"fee_asset_mgmt":18904.0,"fee_fund_mgmt":61322.0,"fee_other":1506.0,"assets":980401.0,"liabilities":120737.0,"equity":859665.0,"capital":93430.0,"retained":777514.0,"officers":18.0,"staff":425.0,"total_emp":443.0,"ilim_fee":17466.0,"ilim_other":0.0,"health":{"정상":96857.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":43.0,"합계":97420.0}},"2025Q1":{"revenue":87598.0,"opex":57168.0,"fee_income":78746.0,"mgmt_fee":58617.0,"sga":41813.0,"op_income":30430.0,"net_income":22723.0,"fee_acquisition":51.0,"fee_asset_mgmt":18152.0,"fee_fund_mgmt":58617.0,"fee_other":1926.0,"assets":986283.0,"liabilities":103886.0,"equity":882397.0,"capital":93430.0,"retained":800237.0,"officers":18.0,"staff":435.0,"total_emp":453.0,"ilim_fee":16784.0,"ilim_other":0.0,"health":{"정상":93241.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":43.0,"합계":93804.0}},"2025Q2":{"revenue":88841.0,"opex":60830.0,"fee_income":83008.0,"mgmt_fee":62665.0,"sga":46014.0,"op_income":28011.0,"net_income":28870.0,"fee_acquisition":52.0,"fee_asset_mgmt":18335.0,"fee_fund_mgmt":62665.0,"fee_other":1955.0,"assets":1042026.0,"liabilities":130713.0,"equity":911313.0,"capital":93430.0,"retained":829107.0,"officers":18.0,"staff":457.0,"total_emp":475.0,"ilim_fee":16913.0,"ilim_other":77.0,"health":{"정상":100254.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":43.0,"합계":100817.0}},"2025Q3":{"revenue":97774.0,"opex":60559.0,"fee_income":93317.0,"mgmt_fee":71478.0,"sga":43380.0,"op_income":37214.0,"net_income":27548.0,"fee_acquisition":51.0,"fee_asset_mgmt":19627.0,"fee_fund_mgmt":71478.0,"fee_other":2160.0,"assets":1066081.0,"liabilities":127145.0,"equity":938936.0,"capital":93430.0,"retained":856655.0,"officers":18.0,"staff":458.0,"total_emp":476.0,"ilim_fee":17831.0,"ilim_other":366.0,"health":{"정상":113680.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":43.0,"합계":114243.0}},"2025Q4":{"revenue":117015.0,"opex":70786.0,"fee_income":110814.0,"mgmt_fee":89037.0,"sga":59601.0,"op_income":46229.0,"net_income":54687.0,"fee_acquisition":51.0,"fee_asset_mgmt":20159.0,"fee_fund_mgmt":89037.0,"fee_other":1568.0,"assets":1118484.0,"liabilities":126368.0,"equity":992116.0,"capital":93430.0,"retained":911342.0,"officers":18.0,"staff":454.0,"total_emp":472.0,"ilim_fee":18555.0,"ilim_other":0.0,"health":{"정상":133932.0,"요주의":0.0,"고정":520.0,"회수의문":0.0,"추정손실":0.0,"합계":134452.0}}},"신한":{"2021Q4":{"revenue":27957.0,"opex":19369.0,"fee_income":26515.0,"mgmt_fee":19924.0,"sga":17243.0,"op_income":8588.0,"net_income":6600.0,"fee_acquisition":0.0,"fee_asset_mgmt":6591.0,"fee_fund_mgmt":19924.0,"fee_other":0.0,"assets":229573.0,"liabilities":27026.0,"equity":202547.0,"capital":75374.0,"retained":98690.0,"officers":10.0,"staff":263.0,"total_emp":273.0,"ilim_fee":26091.0,"ilim_other":0.0,"health":{"정상":20847.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":20847.0}},"2022Q1":{"revenue":33545.0,"opex":23359.0,"fee_income":31947.0,"mgmt_fee":25856.0,"sga":19189.0,"op_income":10187.0,"net_income":7464.0,"fee_acquisition":0.0,"fee_asset_mgmt":6091.0,"fee_fund_mgmt":25856.0,"fee_other":0.0,"assets":269348.0,"liabilities":68606.0,"equity":200743.0,"capital":88667.0,"retained":53154.0,"officers":11.0,"staff":344.0,"total_emp":355.0,"ilim_fee":5470.0,"ilim_other":4.0,"health":{"정상":23665.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":23665.0}},"2022Q2":{"revenue":28155.0,"opex":26054.0,"fee_income":27717.0,"mgmt_fee":21914.0,"sga":19642.0,"op_income":2101.0,"net_income":1346.0,"fee_acquisition":0.0,"fee_asset_mgmt":5803.0,"fee_fund_mgmt":21914.0,"fee_other":0.0,"assets":294544.0,"liabilities":92399.0,"equity":202144.0,"capital":88667.0,"retained":54500.0,"officers":11.0,"staff":349.0,"total_emp":360.0,"ilim_fee":5328.0,"ilim_other":14.0,"health":{"정상":24874.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":24874.0}},"2022Q3":{"revenue":29490.0,"opex":23972.0,"fee_income":28924.0,"mgmt_fee":22754.0,"sga":19455.0,"op_income":5518.0,"net_income":3982.0,"fee_acquisition":0.0,"fee_asset_mgmt":6170.0,"fee_fund_mgmt":22754.0,"fee_other":0.0,"assets":270765.0,"liabilities":64615.0,"equity":206150.0,"capital":88667.0,"retained":58482.0,"officers":11.0,"staff":365.0,"total_emp":376.0,"ilim_fee":5594.0,"ilim_other":103.0,"health":{"정상":26268.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":26268.0}},"2022Q4":{"revenue":29901.0,"opex":19090.0,"fee_income":29483.0,"mgmt_fee":22192.0,"sga":20861.0,"op_income":10811.0,"net_income":7120.0,"fee_acquisition":0.0,"fee_asset_mgmt":7291.0,"fee_fund_mgmt":22192.0,"fee_other":0.0,"assets":245075.0,"liabilities":31810.0,"equity":213265.0,"capital":88667.0,"retained":65602.0,"officers":11.0,"staff":362.0,"total_emp":373.0,"ilim_fee":6608.0,"ilim_other":0.0,"health":{"정상":28309.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":28309.0}},"2023Q1":{"revenue":30928.0,"opex":23150.0,"fee_income":28815.0,"mgmt_fee":21725.0,"sga":20644.0,"op_income":7778.0,"net_income":4860.0,"fee_acquisition":0.0,"fee_asset_mgmt":7090.0,"fee_fund_mgmt":21725.0,"fee_other":0.0,"assets":234381.0,"liabilities":23280.0,"equity":211101.0,"capital":88667.0,"retained":63463.0,"officers":11.0,"staff":368.0,"total_emp":379.0,"ilim_fee":6434.0,"ilim_other":0.0,"health":{"정상":25318.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":25318.0}},"2023Q2":{"revenue":33749.0,"opex":24851.0,"fee_income":32509.0,"mgmt_fee":25052.0,"sga":21977.0,"op_income":8897.0,"net_income":7225.0,"fee_acquisition":0.0,"fee_asset_mgmt":7457.0,"fee_fund_mgmt":25052.0,"fee_other":0.0,"assets":243383.0,"liabilities":25057.0,"equity":218326.0,"capital":88667.0,"retained":70688.0,"officers":11.0,"staff":368.0,"total_emp":379.0,"ilim_fee":6763.0,"ilim_other":236.0,"health":{"정상":27489.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":27489.0}},"2023Q3":{"revenue":32300.0,"opex":24439.0,"fee_income":31166.0,"mgmt_fee":23825.0,"sga":22429.0,"op_income":7861.0,"net_income":6082.0,"fee_acquisition":0.0,"fee_asset_mgmt":7341.0,"fee_fund_mgmt":23825.0,"fee_other":0.0,"assets":257015.0,"liabilities":32607.0,"equity":224409.0,"capital":88667.0,"retained":76770.0,"officers":11.0,"staff":373.0,"total_emp":384.0,"ilim_fee":6884.0,"ilim_other":0.0,"health":{"정상":30072.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":30072.0}},"2023Q4":{"revenue":34351.0,"opex":23214.0,"fee_income":31679.0,"mgmt_fee":24162.0,"sga":21338.0,"op_income":11137.0,"net_income":8859.0,"fee_acquisition":0.0,"fee_asset_mgmt":7518.0,"fee_fund_mgmt":24162.0,"fee_other":0.0,"assets":267943.0,"liabilities":34705.0,"equity":233238.0,"capital":88667.0,"retained":85630.0,"officers":11.0,"staff":372.0,"total_emp":383.0,"ilim_fee":7000.0,"ilim_other":0.0,"health":{"정상":31807.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":31807.0}},"2024Q1":{"revenue":35372.0,"opex":23863.0,"fee_income":32117.0,"mgmt_fee":24462.0,"sga":22184.0,"op_income":11509.0,"net_income":7199.0,"fee_acquisition":0.0,"fee_asset_mgmt":7655.0,"fee_fund_mgmt":24462.0,"fee_other":0.0,"assets":242314.0,"liabilities":26277.0,"equity":216037.0,"capital":88667.0,"retained":68429.0,"officers":14.0,"staff":375.0,"total_emp":389.0,"ilim_fee":7040.0,"ilim_other":0.0,"health":{"정상":29428.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":29428.0}},"2024Q2":{"revenue":35930.0,"opex":26648.0,"fee_income":34009.0,"mgmt_fee":25633.0,"sga":24626.0,"op_income":9282.0,"net_income":73246.0,"fee_acquisition":0.0,"fee_asset_mgmt":8376.0,"fee_fund_mgmt":25633.0,"fee_other":0.0,"assets":333903.0,"liabilities":44621.0,"equity":289282.0,"capital":88667.0,"retained":141674.0,"officers":14.0,"staff":371.0,"total_emp":385.0,"ilim_fee":7098.0,"ilim_other":241.0,"health":{"정상":31344.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":31344.0}},"2024Q3":{"revenue":37506.0,"opex":26278.0,"fee_income":35192.0,"mgmt_fee":26455.0,"sga":24114.0,"op_income":11228.0,"net_income":14819.0,"fee_acquisition":0.0,"fee_asset_mgmt":8738.0,"fee_fund_mgmt":26455.0,"fee_other":0.0,"assets":386825.0,"liabilities":82723.0,"equity":304102.0,"capital":88667.0,"retained":156494.0,"officers":14.0,"staff":378.0,"total_emp":392.0,"ilim_fee":7190.0,"ilim_other":2.0,"health":{"정상":32120.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":32120.0}},"2024Q4":{"revenue":40583.0,"opex":27052.0,"fee_income":36050.0,"mgmt_fee":27454.0,"sga":23487.0,"op_income":13531.0,"net_income":12549.0,"fee_acquisition":0.0,"fee_asset_mgmt":8596.0,"fee_fund_mgmt":27454.0,"fee_other":0.0,"assets":394193.0,"liabilities":77597.0,"equity":316596.0,"capital":88667.0,"retained":169043.0,"officers":14.0,"staff":381.0,"total_emp":395.0,"ilim_fee":7173.0,"ilim_other":1.0,"health":{"정상":32912.0,"요주의":27.0,"고정":0.0,"회수의문":0.0,"추정손실":1768.0,"합계":34706.0}},"2025Q1":{"revenue":39053.0,"opex":27508.0,"fee_income":35793.0,"mgmt_fee":27378.0,"sga":24426.0,"op_income":11544.0,"net_income":8880.0,"fee_acquisition":0.0,"fee_asset_mgmt":8416.0,"fee_fund_mgmt":27378.0,"fee_other":0.0,"assets":314367.0,"liabilities":68090.0,"equity":246276.0,"capital":88667.0,"retained":98723.0,"officers":15.0,"staff":374.0,"total_emp":389.0,"ilim_fee":7093.0,"ilim_other":45.0,"health":{"정상":29367.0,"요주의":1497.0,"고정":0.0,"회수의문":0.0,"추정손실":1768.0,"합계":32632.0}},"2025Q2":{"revenue":41919.0,"opex":27667.0,"fee_income":38293.0,"mgmt_fee":28425.0,"sga":26489.0,"op_income":14252.0,"net_income":11709.0,"fee_acquisition":0.0,"fee_asset_mgmt":9868.0,"fee_fund_mgmt":28425.0,"fee_other":0.0,"assets":321164.0,"liabilities":63179.0,"equity":257985.0,"capital":88667.0,"retained":110432.0,"officers":15.0,"staff":376.0,"total_emp":391.0,"ilim_fee":7655.0,"ilim_other":693.0,"health":{"정상":31899.0,"요주의":1661.0,"고정":0.0,"회수의문":0.0,"추정손실":1768.0,"합계":35328.0}},"2025Q3":{"revenue":44387.0,"opex":27783.0,"fee_income":41235.0,"mgmt_fee":32045.0,"sga":26355.0,"op_income":16604.0,"net_income":12538.0,"fee_acquisition":0.0,"fee_asset_mgmt":9191.0,"fee_fund_mgmt":32045.0,"fee_other":0.0,"assets":368517.0,"liabilities":97993.0,"equity":270524.0,"capital":88667.0,"retained":122970.0,"officers":15.0,"staff":376.0,"total_emp":391.0,"ilim_fee":7619.0,"ilim_other":59.0,"health":{"정상":35328.0,"요주의":1827.0,"고정":0.0,"회수의문":0.0,"추정손실":1768.0,"합계":38923.0}},"2025Q4":{"revenue":52114.0,"opex":30716.0,"fee_income":47232.0,"mgmt_fee":37110.0,"sga":25660.0,"op_income":21398.0,"net_income":16883.0,"fee_acquisition":0.0,"fee_asset_mgmt":10121.0,"fee_fund_mgmt":37110.0,"fee_other":0.0,"assets":353784.0,"liabilities":66179.0,"equity":287605.0,"capital":88667.0,"retained":138677.0,"officers":15.0,"staff":383.0,"total_emp":398.0,"ilim_fee":7974.0,"ilim_other":175.0,"health":{"정상":39770.0,"요주의":1993.0,"고정":0.0,"회수의문":0.0,"추정손실":299.0,"합계":42062.0}}},"NH아문디":{"2021Q4":{"revenue":19444.0,"opex":10674.0,"fee_income":19028.0,"mgmt_fee":13586.0,"sga":8361.0,"op_income":8771.0,"net_income":6321.0,"fee_acquisition":0.0,"fee_asset_mgmt":5359.0,"fee_fund_mgmt":13586.0,"fee_other":83.0,"assets":135546.0,"liabilities":21710.0,"equity":113836.0,"capital":40000.0,"retained":48522.0,"officers":12.0,"staff":160.0,"total_emp":172.0,"ilim_fee":21173.0,"ilim_other":0.0,"health":{"정상":15132.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":15132.0}},"2022Q1":{"revenue":18813.0,"opex":10091.0,"fee_income":18318.0,"mgmt_fee":13273.0,"sga":8080.0,"op_income":8722.0,"net_income":6544.0,"fee_acquisition":0.0,"fee_asset_mgmt":5044.0,"fee_fund_mgmt":13273.0,"fee_other":0.0,"assets":119732.0,"liabilities":16795.0,"equity":102937.0,"capital":40000.0,"retained":38066.0,"officers":13.0,"staff":167.0,"total_emp":180.0,"ilim_fee":5044.0,"ilim_other":0.0,"health":{"정상":13017.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":13017.0}},"2022Q2":{"revenue":28265.0,"opex":14892.0,"fee_income":27591.0,"mgmt_fee":22387.0,"sga":12134.0,"op_income":13372.0,"net_income":10075.0,"fee_acquisition":0.0,"fee_asset_mgmt":4709.0,"fee_fund_mgmt":22387.0,"fee_other":495.0,"assets":131850.0,"liabilities":19522.0,"equity":112328.0,"capital":40000.0,"retained":48141.0,"officers":13.0,"staff":163.0,"total_emp":176.0,"ilim_fee":4709.0,"ilim_other":0.0,"health":{"정상":13171.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":13171.0}},"2022Q3":{"revenue":18570.0,"opex":11275.0,"fee_income":18101.0,"mgmt_fee":13598.0,"sga":8749.0,"op_income":7295.0,"net_income":5266.0,"fee_acquisition":0.0,"fee_asset_mgmt":4502.0,"fee_fund_mgmt":13598.0,"fee_other":0.0,"assets":134326.0,"liabilities":17217.0,"equity":117109.0,"capital":40000.0,"retained":53407.0,"officers":13.0,"staff":171.0,"total_emp":184.0,"ilim_fee":4502.0,"ilim_other":0.0,"health":{"정상":15631.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":15631.0}},"2022Q4":{"revenue":19833.0,"opex":13184.0,"fee_income":19404.0,"mgmt_fee":13186.0,"sga":11050.0,"op_income":6649.0,"net_income":4701.0,"fee_acquisition":0.0,"fee_asset_mgmt":5717.0,"fee_fund_mgmt":13186.0,"fee_other":500.0,"assets":143220.0,"liabilities":20896.0,"equity":122325.0,"capital":40000.0,"retained":58107.0,"officers":13.0,"staff":176.0,"total_emp":189.0,"ilim_fee":5718.0,"ilim_other":0.0,"health":{"정상":16284.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":16284.0}},"2023Q1":{"revenue":19034.0,"opex":10023.0,"fee_income":18048.0,"mgmt_fee":12948.0,"sga":8340.0,"op_income":9010.0,"net_income":6564.0,"fee_acquisition":0.0,"fee_asset_mgmt":4946.0,"fee_fund_mgmt":12948.0,"fee_other":154.0,"assets":122867.0,"liabilities":13513.0,"equity":109354.0,"capital":40000.0,"retained":44672.0,"officers":13.0,"staff":183.0,"total_emp":196.0,"ilim_fee":4945.0,"ilim_other":0.0,"health":{"정상":14775.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":14775.0}},"2023Q2":{"revenue":26378.0,"opex":14728.0,"fee_income":25229.0,"mgmt_fee":20017.0,"sga":13239.0,"op_income":11650.0,"net_income":8756.0,"fee_acquisition":0.0,"fee_asset_mgmt":5128.0,"fee_fund_mgmt":20017.0,"fee_other":84.0,"assets":133852.0,"liabilities":15733.0,"equity":118119.0,"capital":40000.0,"retained":53428.0,"officers":13.0,"staff":187.0,"total_emp":200.0,"ilim_fee":5127.0,"ilim_other":0.0,"health":{"정상":14721.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":14721.0}},"2023Q3":{"revenue":19902.0,"opex":12682.0,"fee_income":19153.0,"mgmt_fee":13530.0,"sga":11151.0,"op_income":7220.0,"net_income":5483.0,"fee_acquisition":0.0,"fee_asset_mgmt":5622.0,"fee_fund_mgmt":13530.0,"fee_other":0.0,"assets":139454.0,"liabilities":15750.0,"equity":123704.0,"capital":40000.0,"retained":58911.0,"officers":13.0,"staff":192.0,"total_emp":205.0,"ilim_fee":5478.0,"ilim_other":0.0,"health":{"정상":17507.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":17507.0}},"2023Q4":{"revenue":20995.0,"opex":13362.0,"fee_income":19852.0,"mgmt_fee":13696.0,"sga":11942.0,"op_income":7632.0,"net_income":5752.0,"fee_acquisition":0.0,"fee_asset_mgmt":6113.0,"fee_fund_mgmt":13696.0,"fee_other":43.0,"assets":150195.0,"liabilities":20600.0,"equity":129595.0,"capital":40000.0,"retained":64663.0,"officers":13.0,"staff":193.0,"total_emp":206.0,"ilim_fee":5863.0,"ilim_other":0.0,"health":{"정상":17443.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":17443.0}},"2024Q1":{"revenue":21522.0,"opex":12282.0,"fee_income":20346.0,"mgmt_fee":14133.0,"sga":10788.0,"op_income":9240.0,"net_income":8086.0,"fee_acquisition":0.0,"fee_asset_mgmt":6171.0,"fee_fund_mgmt":14133.0,"fee_other":42.0,"assets":132911.0,"liabilities":15076.0,"equity":117834.0,"capital":40000.0,"retained":52749.0,"officers":13.0,"staff":198.0,"total_emp":211.0,"ilim_fee":6114.0,"ilim_other":0.0,"health":{"정상":15986.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":15986.0}},"2024Q2":{"revenue":22726.0,"opex":13669.0,"fee_income":21906.0,"mgmt_fee":14428.0,"sga":12028.0,"op_income":9057.0,"net_income":7715.0,"fee_acquisition":0.0,"fee_asset_mgmt":7211.0,"fee_fund_mgmt":14428.0,"fee_other":267.0,"assets":140121.0,"liabilities":14447.0,"equity":125674.0,"capital":40000.0,"retained":60464.0,"officers":13.0,"staff":197.0,"total_emp":210.0,"ilim_fee":6334.0,"ilim_other":0.0,"health":{"정상":16777.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":16777.0}},"2024Q3":{"revenue":24397.0,"opex":14905.0,"fee_income":23431.0,"mgmt_fee":15142.0,"sga":13098.0,"op_income":9493.0,"net_income":7525.0,"fee_acquisition":0.0,"fee_asset_mgmt":7514.0,"fee_fund_mgmt":15142.0,"fee_other":775.0,"assets":151572.0,"liabilities":18282.0,"equity":133291.0,"capital":40000.0,"retained":67993.0,"officers":13.0,"staff":199.0,"total_emp":212.0,"ilim_fee":6448.0,"ilim_other":0.0,"health":{"정상":18429.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":18429.0}},"2024Q4":{"revenue":23846.0,"opex":14833.0,"fee_income":22722.0,"mgmt_fee":15123.0,"sga":12891.0,"op_income":9013.0,"net_income":6672.0,"fee_acquisition":0.0,"fee_asset_mgmt":7417.0,"fee_fund_mgmt":15123.0,"fee_other":183.0,"assets":162972.0,"liabilities":22842.0,"equity":140130.0,"capital":40000.0,"retained":74661.0,"officers":13.0,"staff":199.0,"total_emp":212.0,"ilim_fee":7162.0,"ilim_other":0.0,"health":{"정상":19066.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":19066.0}},"2025Q1":{"revenue":23083.0,"opex":13080.0,"fee_income":21957.0,"mgmt_fee":14979.0,"sga":11121.0,"op_income":10003.0,"net_income":7991.0,"fee_acquisition":0.0,"fee_asset_mgmt":6913.0,"fee_fund_mgmt":14979.0,"fee_other":65.0,"assets":140795.0,"liabilities":16610.0,"equity":124186.0,"capital":40000.0,"retained":58652.0,"officers":13.0,"staff":202.0,"total_emp":215.0,"ilim_fee":6788.0,"ilim_other":0.0,"health":{"정상":17472.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":17472.0}},"2025Q2":{"revenue":24417.0,"opex":13999.0,"fee_income":23408.0,"mgmt_fee":15694.0,"sga":12217.0,"op_income":10418.0,"net_income":7679.0,"fee_acquisition":0.0,"fee_asset_mgmt":7694.0,"fee_fund_mgmt":15694.0,"fee_other":21.0,"assets":147349.0,"liabilities":15372.0,"equity":131977.0,"capital":40000.0,"retained":66331.0,"officers":13.0,"staff":200.0,"total_emp":213.0,"ilim_fee":7571.0,"ilim_other":0.0,"health":{"정상":19585.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":19585.0}},"2025Q3":{"revenue":28531.0,"opex":15338.0,"fee_income":27448.0,"mgmt_fee":17290.0,"sga":13345.0,"op_income":13193.0,"net_income":10231.0,"fee_acquisition":0.0,"fee_asset_mgmt":10158.0,"fee_fund_mgmt":17290.0,"fee_other":0.0,"assets":163978.0,"liabilities":21871.0,"equity":142108.0,"capital":40000.0,"retained":76562.0,"officers":13.0,"staff":202.0,"total_emp":215.0,"ilim_fee":7906.0,"ilim_other":0.0,"health":{"정상":21561.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":21561.0}},"2025Q4":{"revenue":36685.0,"opex":18719.0,"fee_income":35473.0,"mgmt_fee":19067.0,"sga":16959.0,"op_income":17966.0,"net_income":13324.0,"fee_acquisition":0.0,"fee_asset_mgmt":15925.0,"fee_fund_mgmt":19067.0,"fee_other":481.0,"assets":188858.0,"liabilities":33733.0,"equity":155124.0,"capital":40000.0,"retained":89087.0,"officers":13.0,"staff":213.0,"total_emp":226.0,"ilim_fee":13921.0,"ilim_other":0.0,"health":{"정상":26058.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":26058.0}}},"우리":{"2021Q4":{"revenue":7352.0,"opex":5901.0,"fee_income":6514.0,"mgmt_fee":4276.0,"sga":5033.0,"op_income":1451.0,"net_income":1818.0,"fee_acquisition":0.0,"fee_asset_mgmt":2238.0,"fee_fund_mgmt":4276.0,"fee_other":0.0,"assets":128352.0,"liabilities":6814.0,"equity":121539.0,"capital":20000.0,"retained":88871.0,"officers":16.0,"staff":92.0,"total_emp":108.0,"ilim_fee":8206.0,"ilim_other":0.0,"health":{"정상":3295.0,"요주의":0.0,"고정":748.0,"회수의문":0.0,"추정손실":0.0,"합계":4043.0}},"2022Q1":{"revenue":7087.0,"opex":5162.0,"fee_income":6174.0,"mgmt_fee":4001.0,"sga":4687.0,"op_income":1925.0,"net_income":689.0,"fee_acquisition":0.0,"fee_asset_mgmt":2174.0,"fee_fund_mgmt":4001.0,"fee_other":0.0,"assets":132598.0,"liabilities":10371.0,"equity":122227.0,"capital":20000.0,"retained":89560.0,"officers":15.0,"staff":100.0,"total_emp":115.0,"ilim_fee":2174.0,"ilim_other":0.0,"health":{"정상":4189.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":4189.0}},"2022Q2":{"revenue":6803.0,"opex":5128.0,"fee_income":6337.0,"mgmt_fee":3900.0,"sga":4673.0,"op_income":1675.0,"net_income":-809.0,"fee_acquisition":0.0,"fee_asset_mgmt":2438.0,"fee_fund_mgmt":3900.0,"fee_other":0.0,"assets":128859.0,"liabilities":7401.0,"equity":121458.0,"capital":20000.0,"retained":88751.0,"officers":17.0,"staff":101.0,"total_emp":118.0,"ilim_fee":2437.0,"ilim_other":0.0,"health":{"정상":3529.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":3529.0}},"2022Q3":{"revenue":7189.0,"opex":5827.0,"fee_income":6271.0,"mgmt_fee":3739.0,"sga":5630.0,"op_income":1363.0,"net_income":341.0,"fee_acquisition":0.0,"fee_asset_mgmt":2532.0,"fee_fund_mgmt":3739.0,"fee_other":0.0,"assets":128973.0,"liabilities":7175.0,"equity":121799.0,"capital":20000.0,"retained":89092.0,"officers":17.0,"staff":100.0,"total_emp":117.0,"ilim_fee":2532.0,"ilim_other":0.0,"health":{"정상":3661.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":3661.0}},"2022Q4":{"revenue":6509.0,"opex":5253.0,"fee_income":5961.0,"mgmt_fee":3273.0,"sga":5240.0,"op_income":1257.0,"net_income":757.0,"fee_acquisition":0.0,"fee_asset_mgmt":2688.0,"fee_fund_mgmt":3273.0,"fee_other":0.0,"assets":130319.0,"liabilities":7730.0,"equity":122589.0,"capital":20000.0,"retained":89849.0,"officers":17.0,"staff":101.0,"total_emp":118.0,"ilim_fee":2688.0,"ilim_other":0.0,"health":{"정상":3543.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":3543.0}},"2023Q1":{"revenue":7037.0,"opex":5281.0,"fee_income":6315.0,"mgmt_fee":3638.0,"sga":5175.0,"op_income":1756.0,"net_income":2603.0,"fee_acquisition":0.0,"fee_asset_mgmt":2677.0,"fee_fund_mgmt":3638.0,"fee_other":0.0,"assets":133396.0,"liabilities":8204.0,"equity":125192.0,"capital":20000.0,"retained":92452.0,"officers":17.0,"staff":101.0,"total_emp":118.0,"ilim_fee":2677.0,"ilim_other":0.0,"health":{"정상":3420.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":3420.0}},"2023Q2":{"revenue":6713.0,"opex":5939.0,"fee_income":6233.0,"mgmt_fee":3573.0,"sga":5862.0,"op_income":774.0,"net_income":1547.0,"fee_acquisition":0.0,"fee_asset_mgmt":2660.0,"fee_fund_mgmt":3573.0,"fee_other":0.0,"assets":133885.0,"liabilities":7219.0,"equity":126665.0,"capital":20000.0,"retained":93999.0,"officers":21.0,"staff":99.0,"total_emp":120.0,"ilim_fee":2660.0,"ilim_other":0.0,"health":{"정상":3652.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":3652.0}},"2023Q3":{"revenue":7777.0,"opex":5747.0,"fee_income":6950.0,"mgmt_fee":3939.0,"sga":5666.0,"op_income":2029.0,"net_income":1035.0,"fee_acquisition":0.0,"fee_asset_mgmt":3011.0,"fee_fund_mgmt":3939.0,"fee_other":0.0,"assets":135463.0,"liabilities":7763.0,"equity":127700.0,"capital":20000.0,"retained":95034.0,"officers":21.0,"staff":99.0,"total_emp":120.0,"ilim_fee":3011.0,"ilim_other":0.0,"health":{"정상":4921.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":4921.0}},"2023Q4":{"revenue":7889.0,"opex":7815.0,"fee_income":6983.0,"mgmt_fee":4559.0,"sga":7722.0,"op_income":74.0,"net_income":1504.0,"fee_acquisition":0.0,"fee_asset_mgmt":2424.0,"fee_fund_mgmt":4559.0,"fee_other":0.0,"assets":139349.0,"liabilities":10227.0,"equity":129122.0,"capital":20000.0,"retained":96538.0,"officers":19.0,"staff":101.0,"total_emp":120.0,"ilim_fee":2424.0,"ilim_other":0.0,"health":{"정상":4272.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":4272.0}},"2024Q1":{"revenue":11721.0,"opex":8669.0,"fee_income":10383.0,"mgmt_fee":7661.0,"sga":8446.0,"op_income":3052.0,"net_income":2463.0,"fee_acquisition":0.0,"fee_asset_mgmt":2722.0,"fee_fund_mgmt":7661.0,"fee_other":0.0,"assets":171545.0,"liabilities":16149.0,"equity":155396.0,"capital":23986.0,"retained":99001.0,"officers":27.0,"staff":130.0,"total_emp":157.0,"ilim_fee":2713.0,"ilim_other":0.0,"health":{"정상":6929.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":6929.0}},"2024Q2":{"revenue":12081.0,"opex":9078.0,"fee_income":10730.0,"mgmt_fee":7758.0,"sga":8565.0,"op_income":3004.0,"net_income":2328.0,"fee_acquisition":0.0,"fee_asset_mgmt":2972.0,"fee_fund_mgmt":7758.0,"fee_other":0.0,"assets":169995.0,"liabilities":12142.0,"equity":157854.0,"capital":23986.0,"retained":101329.0,"officers":26.0,"staff":129.0,"total_emp":155.0,"ilim_fee":2704.0,"ilim_other":0.0,"health":{"정상":8308.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":8308.0}},"2024Q3":{"revenue":13268.0,"opex":8403.0,"fee_income":12282.0,"mgmt_fee":8802.0,"sga":8023.0,"op_income":4865.0,"net_income":4834.0,"fee_acquisition":0.0,"fee_asset_mgmt":3479.0,"fee_fund_mgmt":8802.0,"fee_other":0.0,"assets":175171.0,"liabilities":13271.0,"equity":161900.0,"capital":23986.0,"retained":106163.0,"officers":25.0,"staff":136.0,"total_emp":161.0,"ilim_fee":3658.0,"ilim_other":0.0,"health":{"정상":6914.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":6914.0}},"2024Q4":{"revenue":12852.0,"opex":11106.0,"fee_income":12051.0,"mgmt_fee":8967.0,"sga":10759.0,"op_income":1745.0,"net_income":2238.0,"fee_acquisition":0.0,"fee_asset_mgmt":3085.0,"fee_fund_mgmt":8967.0,"fee_other":0.0,"assets":181914.0,"liabilities":17664.0,"equity":164250.0,"capital":23986.0,"retained":108402.0,"officers":24.0,"staff":130.0,"total_emp":154.0,"ilim_fee":3016.0,"ilim_other":0.0,"health":{"정상":7647.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":7647.0}},"2025Q1":{"revenue":14066.0,"opex":9293.0,"fee_income":13456.0,"mgmt_fee":10318.0,"sga":8805.0,"op_income":4774.0,"net_income":3853.0,"fee_acquisition":0.0,"fee_asset_mgmt":3138.0,"fee_fund_mgmt":10318.0,"fee_other":0.0,"assets":181937.0,"liabilities":17331.0,"equity":164606.0,"capital":23986.0,"retained":108714.0,"officers":19.0,"staff":134.0,"total_emp":153.0,"ilim_fee":3058.0,"ilim_other":0.0,"health":{"정상":8427.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":8427.0}},"2025Q2":{"revenue":14638.0,"opex":9365.0,"fee_income":13256.0,"mgmt_fee":9942.0,"sga":9204.0,"op_income":5273.0,"net_income":4625.0,"fee_acquisition":0.0,"fee_asset_mgmt":3314.0,"fee_fund_mgmt":9942.0,"fee_other":0.0,"assets":183757.0,"liabilities":14616.0,"equity":169141.0,"capital":23986.0,"retained":113339.0,"officers":19.0,"staff":136.0,"total_emp":155.0,"ilim_fee":3263.0,"ilim_other":0.0,"health":{"정상":9533.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9533.0}},"2025Q3":{"revenue":16765.0,"opex":9384.0,"fee_income":15111.0,"mgmt_fee":10621.0,"sga":8939.0,"op_income":7381.0,"net_income":6622.0,"fee_acquisition":0.0,"fee_asset_mgmt":4491.0,"fee_fund_mgmt":10621.0,"fee_other":0.0,"assets":193165.0,"liabilities":17448.0,"equity":175717.0,"capital":23986.0,"retained":119961.0,"officers":19.0,"staff":135.0,"total_emp":154.0,"ilim_fee":4163.0,"ilim_other":0.0,"health":{"정상":8733.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":8733.0}},"2025Q4":{"revenue":15551.0,"opex":11408.0,"fee_income":14502.0,"mgmt_fee":10547.0,"sga":10749.0,"op_income":4143.0,"net_income":3591.0,"fee_acquisition":0.0,"fee_asset_mgmt":3955.0,"fee_fund_mgmt":10547.0,"fee_other":0.0,"assets":199194.0,"liabilities":19823.0,"equity":179372.0,"capital":23986.0,"retained":123249.0,"officers":19.0,"staff":142.0,"total_emp":161.0,"ilim_fee":3868.0,"ilim_other":0.0,"health":{"정상":9836.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":9836.0}}},"키움투자":{"2021Q4":{"revenue":33041.0,"opex":18692.0,"fee_income":27530.0,"mgmt_fee":23674.0,"sga":16330.0,"op_income":14350.0,"net_income":10501.0,"fee_acquisition":0.0,"fee_asset_mgmt":3343.0,"fee_fund_mgmt":23674.0,"fee_other":513.0,"assets":249468.0,"liabilities":26590.0,"equity":222878.0,"capital":71017.0,"retained":134755.0,"officers":28.0,"staff":179.0,"total_emp":207.0,"ilim_fee":17163.0,"ilim_other":0.0,"health":{"정상":16418.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":814.0,"합계":17232.0}},"2022Q1":{"revenue":20578.0,"opex":15167.0,"fee_income":16602.0,"mgmt_fee":12862.0,"sga":9165.0,"op_income":5412.0,"net_income":4117.0,"fee_acquisition":0.0,"fee_asset_mgmt":3242.0,"fee_fund_mgmt":12862.0,"fee_other":499.0,"assets":235160.0,"liabilities":17397.0,"equity":217763.0,"capital":71017.0,"retained":129639.0,"officers":28.0,"staff":180.0,"total_emp":208.0,"ilim_fee":4140.0,"ilim_other":0.0,"health":{"정상":17254.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":963.0,"합계":18218.0}},"2022Q2":{"revenue":22852.0,"opex":19737.0,"fee_income":21453.0,"mgmt_fee":16863.0,"sga":11156.0,"op_income":3115.0,"net_income":1518.0,"fee_acquisition":0.0,"fee_asset_mgmt":4117.0,"fee_fund_mgmt":16863.0,"fee_other":474.0,"assets":236208.0,"liabilities":16926.0,"equity":219281.0,"capital":71017.0,"retained":131158.0,"officers":28.0,"staff":193.0,"total_emp":221.0,"ilim_fee":4046.0,"ilim_other":0.0,"health":{"정상":17300.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":1149.0,"합계":18449.0}},"2022Q3":{"revenue":29224.0,"opex":13877.0,"fee_income":25550.0,"mgmt_fee":21862.0,"sga":12052.0,"op_income":15347.0,"net_income":11599.0,"fee_acquisition":0.0,"fee_asset_mgmt":3113.0,"fee_fund_mgmt":21862.0,"fee_other":576.0,"assets":247851.0,"liabilities":16971.0,"equity":230880.0,"capital":71017.0,"retained":142756.0,"officers":28.0,"staff":194.0,"total_emp":222.0,"ilim_fee":3932.0,"ilim_other":0.0,"health":{"정상":17012.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":1227.0,"합계":18239.0}},"2022Q4":{"revenue":17370.0,"opex":13988.0,"fee_income":16465.0,"mgmt_fee":12895.0,"sga":12445.0,"op_income":3382.0,"net_income":2233.0,"fee_acquisition":0.0,"fee_asset_mgmt":3099.0,"fee_fund_mgmt":12895.0,"fee_other":471.0,"assets":252449.0,"liabilities":19336.0,"equity":233113.0,"capital":71017.0,"retained":144989.0,"officers":28.0,"staff":206.0,"total_emp":234.0,"ilim_fee":3473.0,"ilim_other":0.0,"health":{"정상":17045.0,"요주의":0.0,"고정":409.0,"회수의문":0.0,"추정손실":1669.0,"합계":19123.0}},"2023Q1":{"revenue":20859.0,"opex":13289.0,"fee_income":16093.0,"mgmt_fee":12271.0,"sga":10327.0,"op_income":7570.0,"net_income":5702.0,"fee_acquisition":0.0,"fee_asset_mgmt":3299.0,"fee_fund_mgmt":12271.0,"fee_other":523.0,"assets":245153.0,"liabilities":13439.0,"equity":231714.0,"capital":71017.0,"retained":143590.0,"officers":30.0,"staff":209.0,"total_emp":239.0,"ilim_fee":3963.0,"ilim_other":0.0,"health":{"정상":17360.0,"요주의":0.0,"고정":174.0,"회수의문":0.0,"추정손실":1697.0,"합계":19231.0}},"2023Q2":{"revenue":18797.0,"opex":14627.0,"fee_income":17924.0,"mgmt_fee":12569.0,"sga":12139.0,"op_income":4170.0,"net_income":4782.0,"fee_acquisition":0.0,"fee_asset_mgmt":4827.0,"fee_fund_mgmt":12569.0,"fee_other":529.0,"assets":249656.0,"liabilities":13161.0,"equity":236496.0,"capital":71017.0,"retained":148372.0,"officers":30.0,"staff":209.0,"total_emp":239.0,"ilim_fee":4307.0,"ilim_other":0.0,"health":{"정상":17231.0,"요주의":0.0,"고정":694.0,"회수의문":0.0,"추정손실":1856.0,"합계":19781.0}},"2023Q3":{"revenue":19285.0,"opex":13814.0,"fee_income":17399.0,"mgmt_fee":13051.0,"sga":11631.0,"op_income":5471.0,"net_income":4947.0,"fee_acquisition":0.0,"fee_asset_mgmt":3689.0,"fee_fund_mgmt":13051.0,"fee_other":659.0,"assets":254416.0,"liabilities":12973.0,"equity":241443.0,"capital":71017.0,"retained":153319.0,"officers":30.0,"staff":209.0,"total_emp":239.0,"ilim_fee":4603.0,"ilim_other":0.0,"health":{"정상":20584.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":698.0,"합계":21282.0}},"2023Q4":{"revenue":22381.0,"opex":16879.0,"fee_income":20007.0,"mgmt_fee":15256.0,"sga":14941.0,"op_income":5502.0,"net_income":3894.0,"fee_acquisition":0.0,"fee_asset_mgmt":4036.0,"fee_fund_mgmt":15256.0,"fee_other":714.0,"assets":261754.0,"liabilities":16417.0,"equity":245337.0,"capital":71017.0,"retained":157213.0,"officers":30.0,"staff":208.0,"total_emp":238.0,"ilim_fee":4702.0,"ilim_other":0.0,"health":{"정상":21787.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":379.0,"합계":22166.0}},"2024Q1":{"revenue":20941.0,"opex":13794.0,"fee_income":18589.0,"mgmt_fee":13894.0,"sga":11760.0,"op_income":7147.0,"net_income":5768.0,"fee_acquisition":0.0,"fee_asset_mgmt":4129.0,"fee_fund_mgmt":13894.0,"fee_other":567.0,"assets":254322.0,"liabilities":10319.0,"equity":244003.0,"capital":71017.0,"retained":155879.0,"officers":29.0,"staff":206.0,"total_emp":235.0,"ilim_fee":4820.0,"ilim_other":0.0,"health":{"정상":24064.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":379.0,"합계":24442.0}},"2024Q2":{"revenue":22221.0,"opex":14395.0,"fee_income":20092.0,"mgmt_fee":15294.0,"sga":11943.0,"op_income":7826.0,"net_income":5496.0,"fee_acquisition":0.0,"fee_asset_mgmt":4093.0,"fee_fund_mgmt":15294.0,"fee_other":704.0,"assets":272929.0,"liabilities":23431.0,"equity":249498.0,"capital":71017.0,"retained":161375.0,"officers":29.0,"staff":208.0,"total_emp":237.0,"ilim_fee":4834.0,"ilim_other":0.0,"health":{"정상":22621.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":379.0,"합계":23000.0}},"2024Q3":{"revenue":22266.0,"opex":15572.0,"fee_income":18764.0,"mgmt_fee":13737.0,"sga":13035.0,"op_income":6694.0,"net_income":4940.0,"fee_acquisition":0.0,"fee_asset_mgmt":4333.0,"fee_fund_mgmt":13737.0,"fee_other":695.0,"assets":277195.0,"liabilities":22756.0,"equity":254438.0,"capital":71017.0,"retained":166315.0,"officers":28.0,"staff":210.0,"total_emp":238.0,"ilim_fee":4533.0,"ilim_other":0.0,"health":{"정상":22985.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":379.0,"합계":23364.0}},"2024Q4":{"revenue":20414.0,"opex":19215.0,"fee_income":20177.0,"mgmt_fee":16081.0,"sga":17075.0,"op_income":1200.0,"net_income":1446.0,"fee_acquisition":0.0,"fee_asset_mgmt":3414.0,"fee_fund_mgmt":16081.0,"fee_other":682.0,"assets":285846.0,"liabilities":29962.0,"equity":255884.0,"capital":71017.0,"retained":167761.0,"officers":28.0,"staff":208.0,"total_emp":236.0,"ilim_fee":4416.0,"ilim_other":0.0,"health":{"정상":23159.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":379.0,"합계":23538.0}},"2025Q1":{"revenue":29059.0,"opex":15599.0,"fee_income":18586.0,"mgmt_fee":14103.0,"sga":12204.0,"op_income":13460.0,"net_income":16891.0,"fee_acquisition":0.0,"fee_asset_mgmt":3873.0,"fee_fund_mgmt":14103.0,"fee_other":611.0,"assets":289797.0,"liabilities":24123.0,"equity":265673.0,"capital":71017.0,"retained":177550.0,"officers":29.0,"staff":204.0,"total_emp":233.0,"ilim_fee":4557.0,"ilim_other":0.0,"health":{"정상":24468.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":379.0,"합계":24847.0}},"2025Q2":{"revenue":25196.0,"opex":16926.0,"fee_income":21492.0,"mgmt_fee":16612.0,"sga":12655.0,"op_income":8270.0,"net_income":9218.0,"fee_acquisition":0.0,"fee_asset_mgmt":4245.0,"fee_fund_mgmt":16612.0,"fee_other":635.0,"assets":240517.0,"liabilities":25626.0,"equity":214891.0,"capital":71017.0,"retained":126767.0,"officers":28.0,"staff":206.0,"total_emp":234.0,"ilim_fee":4799.0,"ilim_other":0.0,"health":{"정상":24440.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":1427.0,"합계":25867.0}},"2025Q3":{"revenue":35012.0,"opex":14688.0,"fee_income":21653.0,"mgmt_fee":15718.0,"sga":12711.0,"op_income":20324.0,"net_income":15013.0,"fee_acquisition":0.0,"fee_asset_mgmt":4851.0,"fee_fund_mgmt":15718.0,"fee_other":1083.0,"assets":253143.0,"liabilities":23238.0,"equity":229904.0,"capital":71017.0,"retained":141781.0,"officers":28.0,"staff":208.0,"total_emp":236.0,"ilim_fee":4957.0,"ilim_other":0.0,"health":{"정상":23640.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":379.0,"합계":24018.0}},"2025Q4":{"revenue":35841.0,"opex":27846.0,"fee_income":30363.0,"mgmt_fee":23682.0,"sga":24213.0,"op_income":7995.0,"net_income":5101.0,"fee_acquisition":0.0,"fee_asset_mgmt":5488.0,"fee_fund_mgmt":23682.0,"fee_other":1193.0,"assets":272837.0,"liabilities":37832.0,"equity":235005.0,"capital":71017.0,"retained":146882.0,"officers":28.0,"staff":205.0,"total_emp":233.0,"ilim_fee":6161.0,"ilim_other":0.0,"health":{"정상":25892.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":515.0,"합계":26407.0}}},"한국투자신탁":{"2021Q4":{"revenue":42675.0,"opex":33341.0,"fee_income":40712.0,"mgmt_fee":29611.0,"sga":23081.0,"op_income":9334.0,"net_income":4230.0,"fee_acquisition":0.0,"fee_asset_mgmt":11033.0,"fee_fund_mgmt":29611.0,"fee_other":68.0,"assets":198590.0,"liabilities":46795.0,"equity":151796.0,"capital":66050.0,"retained":74658.0,"officers":14.0,"staff":273.0,"total_emp":287.0,"ilim_fee":33931.0,"ilim_other":0.0,"health":{"정상":24428.0,"요주의":0.0,"고정":1403.0,"회수의문":0.0,"추정손실":22.0,"합계":25852.0}},"2022Q1":{"revenue":37613.0,"opex":22684.0,"fee_income":34148.0,"mgmt_fee":25347.0,"sga":14190.0,"op_income":14929.0,"net_income":8962.0,"fee_acquisition":0.0,"fee_asset_mgmt":8799.0,"fee_fund_mgmt":25347.0,"fee_other":2.0,"assets":246021.0,"liabilities":85294.0,"equity":160727.0,"capital":66050.0,"retained":83620.0,"officers":16.0,"staff":273.0,"total_emp":289.0,"ilim_fee":8491.0,"ilim_other":0.0,"health":{"정상":21997.0,"요주의":0.0,"고정":1172.0,"회수의문":0.0,"추정손실":22.0,"합계":23191.0}},"2022Q2":{"revenue":41197.0,"opex":22089.0,"fee_income":34837.0,"mgmt_fee":26455.0,"sga":15306.0,"op_income":19108.0,"net_income":8233.0,"fee_acquisition":0.0,"fee_asset_mgmt":8382.0,"fee_fund_mgmt":26455.0,"fee_other":0.0,"assets":211096.0,"liabilities":41814.0,"equity":169282.0,"capital":66050.0,"retained":91853.0,"officers":16.0,"staff":271.0,"total_emp":287.0,"ilim_fee":6956.0,"ilim_other":0.0,"health":{"정상":20895.0,"요주의":0.0,"고정":1172.0,"회수의문":0.0,"추정손실":22.0,"합계":22089.0}},"2022Q3":{"revenue":28941.0,"opex":18926.0,"fee_income":28876.0,"mgmt_fee":21873.0,"sga":14398.0,"op_income":10015.0,"net_income":7443.0,"fee_acquisition":0.0,"fee_asset_mgmt":7003.0,"fee_fund_mgmt":21873.0,"fee_other":0.0,"assets":206656.0,"liabilities":30039.0,"equity":176617.0,"capital":66050.0,"retained":99296.0,"officers":13.0,"staff":224.0,"total_emp":237.0,"ilim_fee":6787.0,"ilim_other":0.0,"health":{"정상":17939.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":17939.0}},"2022Q4":{"revenue":29343.0,"opex":23116.0,"fee_income":29049.0,"mgmt_fee":20822.0,"sga":16371.0,"op_income":6227.0,"net_income":6449.0,"fee_acquisition":0.0,"fee_asset_mgmt":8227.0,"fee_fund_mgmt":20822.0,"fee_other":0.0,"assets":267277.0,"liabilities":83933.0,"equity":183344.0,"capital":66050.0,"retained":105745.0,"officers":13.0,"staff":245.0,"total_emp":258.0,"ilim_fee":8119.0,"ilim_other":0.0,"health":{"정상":18491.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":18491.0}},"2023Q1":{"revenue":27487.0,"opex":20237.0,"fee_income":26414.0,"mgmt_fee":19274.0,"sga":14068.0,"op_income":7250.0,"net_income":8934.0,"fee_acquisition":0.0,"fee_asset_mgmt":7140.0,"fee_fund_mgmt":19274.0,"fee_other":0.0,"assets":680279.0,"liabilities":487986.0,"equity":192294.0,"capital":66050.0,"retained":114678.0,"officers":13.0,"staff":233.0,"total_emp":246.0,"ilim_fee":7049.0,"ilim_other":0.0,"health":{"정상":18141.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":18141.0}},"2023Q2":{"revenue":27958.0,"opex":20652.0,"fee_income":26547.0,"mgmt_fee":19359.0,"sga":15230.0,"op_income":7307.0,"net_income":6889.0,"fee_acquisition":0.0,"fee_asset_mgmt":7188.0,"fee_fund_mgmt":19359.0,"fee_other":0.0,"assets":232143.0,"liabilities":32971.0,"equity":199172.0,"capital":66050.0,"retained":121567.0,"officers":14.0,"staff":239.0,"total_emp":253.0,"ilim_fee":7099.0,"ilim_other":0.0,"health":{"정상":18640.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":18640.0}},"2023Q3":{"revenue":27655.0,"opex":18593.0,"fee_income":26922.0,"mgmt_fee":19777.0,"sga":13683.0,"op_income":9062.0,"net_income":8003.0,"fee_acquisition":0.0,"fee_asset_mgmt":7146.0,"fee_fund_mgmt":19777.0,"fee_other":0.0,"assets":229881.0,"liabilities":22781.0,"equity":207100.0,"capital":66050.0,"retained":129570.0,"officers":14.0,"staff":247.0,"total_emp":261.0,"ilim_fee":7067.0,"ilim_other":0.0,"health":{"정상":19167.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":19167.0}},"2023Q4":{"revenue":27885.0,"opex":21018.0,"fee_income":26408.0,"mgmt_fee":19287.0,"sga":15746.0,"op_income":6867.0,"net_income":8636.0,"fee_acquisition":0.0,"fee_asset_mgmt":7120.0,"fee_fund_mgmt":19287.0,"fee_other":0.0,"assets":279898.0,"liabilities":64328.0,"equity":215570.0,"capital":66050.0,"retained":138206.0,"officers":14.0,"staff":250.0,"total_emp":264.0,"ilim_fee":7055.0,"ilim_other":0.0,"health":{"정상":18837.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":18837.0}},"2024Q1":{"revenue":30293.0,"opex":21104.0,"fee_income":27819.0,"mgmt_fee":19852.0,"sga":14507.0,"op_income":9190.0,"net_income":61505.0,"fee_acquisition":0.0,"fee_asset_mgmt":7968.0,"fee_fund_mgmt":19852.0,"fee_other":0.0,"assets":263590.0,"liabilities":76463.0,"equity":187127.0,"capital":66050.0,"retained":109751.0,"officers":14.0,"staff":244.0,"total_emp":258.0,"ilim_fee":5319.0,"ilim_other":0.0,"health":{"정상":19492.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":19492.0}},"2024Q2":{"revenue":31079.0,"opex":20662.0,"fee_income":29086.0,"mgmt_fee":21010.0,"sga":15603.0,"op_income":10417.0,"net_income":8575.0,"fee_acquisition":0.0,"fee_asset_mgmt":8076.0,"fee_fund_mgmt":21010.0,"fee_other":0.0,"assets":223438.0,"liabilities":27766.0,"equity":195671.0,"capital":66050.0,"retained":118326.0,"officers":14.0,"staff":238.0,"total_emp":252.0,"ilim_fee":9528.0,"ilim_other":1095.0,"health":{"정상":21120.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":21120.0}},"2024Q3":{"revenue":32095.0,"opex":21351.0,"fee_income":31018.0,"mgmt_fee":23058.0,"sga":16858.0,"op_income":10743.0,"net_income":8301.0,"fee_acquisition":0.0,"fee_asset_mgmt":7960.0,"fee_fund_mgmt":23058.0,"fee_other":0.0,"assets":234855.0,"liabilities":30897.0,"equity":203959.0,"capital":66050.0,"retained":126627.0,"officers":14.0,"staff":241.0,"total_emp":255.0,"ilim_fee":7818.0,"ilim_other":91.0,"health":{"정상":20029.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":20029.0}},"2024Q4":{"revenue":35459.0,"opex":26543.0,"fee_income":33117.0,"mgmt_fee":25646.0,"sga":22266.0,"op_income":8916.0,"net_income":9567.0,"fee_acquisition":0.0,"fee_asset_mgmt":7471.0,"fee_fund_mgmt":25646.0,"fee_other":0.0,"assets":286231.0,"liabilities":72784.0,"equity":213447.0,"capital":66050.0,"retained":136194.0,"officers":14.0,"staff":241.0,"total_emp":255.0,"ilim_fee":7427.0,"ilim_other":0.0,"health":{"정상":20821.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":20821.0}},"2025Q1":{"revenue":36424.0,"opex":22150.0,"fee_income":34646.0,"mgmt_fee":25855.0,"sga":16582.0,"op_income":14274.0,"net_income":11692.0,"fee_acquisition":0.0,"fee_asset_mgmt":8791.0,"fee_fund_mgmt":25855.0,"fee_other":0.0,"assets":294867.0,"liabilities":114682.0,"equity":180185.0,"capital":66050.0,"retained":102840.0,"officers":14.0,"staff":246.0,"total_emp":260.0,"ilim_fee":7846.0,"ilim_other":891.0,"health":{"정상":21507.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":21507.0}},"2025Q2":{"revenue":38502.0,"opex":20251.0,"fee_income":36597.0,"mgmt_fee":27818.0,"sga":16459.0,"op_income":18251.0,"net_income":16674.0,"fee_acquisition":0.0,"fee_asset_mgmt":8779.0,"fee_fund_mgmt":27818.0,"fee_other":0.0,"assets":317559.0,"liabilities":120680.0,"equity":196879.0,"capital":66050.0,"retained":119514.0,"officers":13.0,"staff":255.0,"total_emp":268.0,"ilim_fee":8170.0,"ilim_other":511.0,"health":{"정상":22921.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":22921.0}},"2025Q3":{"revenue":40818.0,"opex":22377.0,"fee_income":39208.0,"mgmt_fee":29579.0,"sga":17399.0,"op_income":18442.0,"net_income":19841.0,"fee_acquisition":0.0,"fee_asset_mgmt":9630.0,"fee_fund_mgmt":29579.0,"fee_other":0.0,"assets":336698.0,"liabilities":159899.0,"equity":176799.0,"capital":66050.0,"retained":99355.0,"officers":13.0,"staff":262.0,"total_emp":275.0,"ilim_fee":9507.0,"ilim_other":2.0,"health":{"정상":24769.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":24769.0}},"2025Q4":{"revenue":47465.0,"opex":30126.0,"fee_income":46151.0,"mgmt_fee":35010.0,"sga":24609.0,"op_income":17339.0,"net_income":15946.0,"fee_acquisition":0.0,"fee_asset_mgmt":11140.0,"fee_fund_mgmt":35010.0,"fee_other":0.0,"assets":760037.0,"liabilities":566835.0,"equity":193202.0,"capital":66050.0,"retained":114713.0,"officers":13.0,"staff":269.0,"total_emp":282.0,"ilim_fee":10809.0,"ilim_other":227.0,"health":{"정상":27979.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":27979.0}}},"한화":{"2021Q4":{"revenue":35265.0,"opex":27038.0,"fee_income":30439.0,"mgmt_fee":19089.0,"sga":20729.0,"op_income":8227.0,"net_income":-819.0,"fee_acquisition":0.0,"fee_asset_mgmt":10155.0,"fee_fund_mgmt":19089.0,"fee_other":1194.0,"assets":1129792.0,"liabilities":295351.0,"equity":834441.0,"capital":570000.0,"retained":261057.0,"officers":26.0,"staff":369.0,"total_emp":395.0,"ilim_fee":45982.0,"ilim_other":0.0,"health":{"정상":52291.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":52291.0}},"2022Q1":{"revenue":56918.0,"opex":25024.0,"fee_income":35926.0,"mgmt_fee":22115.0,"sga":18645.0,"op_income":31894.0,"net_income":27030.0,"fee_acquisition":1.0,"fee_asset_mgmt":12696.0,"fee_fund_mgmt":22115.0,"fee_other":1115.0,"assets":1210219.0,"liabilities":348616.0,"equity":861603.0,"capital":570000.0,"retained":288087.0,"officers":26.0,"staff":373.0,"total_emp":399.0,"ilim_fee":12631.0,"ilim_other":0.0,"health":{"정상":54640.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":54640.0}},"2022Q2":{"revenue":33048.0,"opex":27094.0,"fee_income":27911.0,"mgmt_fee":18787.0,"sga":19775.0,"op_income":5954.0,"net_income":-46127.0,"fee_acquisition":1.0,"fee_asset_mgmt":9007.0,"fee_fund_mgmt":18787.0,"fee_other":116.0,"assets":1347013.0,"liabilities":32645.0,"equity":1314368.0,"capital":1070000.0,"retained":241960.0,"officers":27.0,"staff":359.0,"total_emp":386.0,"ilim_fee":8981.0,"ilim_other":0.0,"health":{"정상":40986.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":40986.0}},"2022Q3":{"revenue":20197.0,"opex":22095.0,"fee_income":36661.0,"mgmt_fee":27555.0,"sga":18932.0,"op_income":-1898.0,"net_income":10657.0,"fee_acquisition":1.0,"fee_asset_mgmt":8790.0,"fee_fund_mgmt":27555.0,"fee_other":316.0,"assets":1363249.0,"liabilities":36227.0,"equity":1327022.0,"capital":1070000.0,"retained":252617.0,"officers":27.0,"staff":360.0,"total_emp":387.0,"ilim_fee":8766.0,"ilim_other":0.0,"health":{"정상":46084.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":46084.0}},"2022Q4":{"revenue":29213.0,"opex":31176.0,"fee_income":32722.0,"mgmt_fee":20907.0,"sga":21949.0,"op_income":-1963.0,"net_income":4877.0,"fee_acquisition":1.0,"fee_asset_mgmt":8221.0,"fee_fund_mgmt":20907.0,"fee_other":3592.0,"assets":1380785.0,"liabilities":31536.0,"equity":1349249.0,"capital":1070000.0,"retained":274863.0,"officers":29.0,"staff":354.0,"total_emp":383.0,"ilim_fee":8198.0,"ilim_other":0.0,"health":{"정상":53498.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":53498.0}},"2023Q1":{"revenue":38082.0,"opex":23616.0,"fee_income":30978.0,"mgmt_fee":19948.0,"sga":19797.0,"op_income":14465.0,"net_income":9409.0,"fee_acquisition":1.0,"fee_asset_mgmt":10630.0,"fee_fund_mgmt":19948.0,"fee_other":399.0,"assets":1631686.0,"liabilities":272227.0,"equity":1359458.0,"capital":1070000.0,"retained":284272.0,"officers":25.0,"staff":364.0,"total_emp":389.0,"ilim_fee":10609.0,"ilim_other":0.0,"health":{"정상":35709.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":35709.0}},"2023Q2":{"revenue":31984.0,"opex":24677.0,"fee_income":28669.0,"mgmt_fee":20268.0,"sga":18850.0,"op_income":7307.0,"net_income":13777.0,"fee_acquisition":1.0,"fee_asset_mgmt":7667.0,"fee_fund_mgmt":20268.0,"fee_other":733.0,"assets":1391408.0,"liabilities":23849.0,"equity":1367558.0,"capital":1070000.0,"retained":298049.0,"officers":30.0,"staff":349.0,"total_emp":379.0,"ilim_fee":7644.0,"ilim_other":0.0,"health":{"정상":42541.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":42541.0}},"2023Q3":{"revenue":31184.0,"opex":21730.0,"fee_income":29042.0,"mgmt_fee":20833.0,"sga":18858.0,"op_income":9454.0,"net_income":9061.0,"fee_acquisition":1.0,"fee_asset_mgmt":7548.0,"fee_fund_mgmt":20833.0,"fee_other":660.0,"assets":1403822.0,"liabilities":27705.0,"equity":1376117.0,"capital":1070000.0,"retained":306323.0,"officers":29.0,"staff":359.0,"total_emp":388.0,"ilim_fee":7528.0,"ilim_other":0.0,"health":{"정상":53071.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":53071.0}},"2023Q4":{"revenue":30378.0,"opex":27499.0,"fee_income":28206.0,"mgmt_fee":20277.0,"sga":21625.0,"op_income":2879.0,"net_income":-2565.0,"fee_acquisition":1.0,"fee_asset_mgmt":7419.0,"fee_fund_mgmt":20277.0,"fee_other":508.0,"assets":1415537.0,"liabilities":40327.0,"equity":1375209.0,"capital":1070000.0,"retained":303758.0,"officers":29.0,"staff":359.0,"total_emp":388.0,"ilim_fee":7401.0,"ilim_other":0.0,"health":{"정상":62400.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":62400.0}},"2024Q1":{"revenue":46077.0,"opex":26678.0,"fee_income":41828.0,"mgmt_fee":31473.0,"sga":20735.0,"op_income":19400.0,"net_income":18005.0,"fee_acquisition":1.0,"fee_asset_mgmt":9852.0,"fee_fund_mgmt":31473.0,"fee_other":501.0,"assets":1434197.0,"liabilities":40541.0,"equity":1393656.0,"capital":1070000.0,"retained":321763.0,"officers":28.0,"staff":359.0,"total_emp":387.0,"ilim_fee":9845.0,"ilim_other":0.0,"health":{"정상":36504.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":36504.0}},"2024Q2":{"revenue":35623.0,"opex":26857.0,"fee_income":29614.0,"mgmt_fee":21517.0,"sga":20895.0,"op_income":8766.0,"net_income":16201.0,"fee_acquisition":1.0,"fee_asset_mgmt":7554.0,"fee_fund_mgmt":21517.0,"fee_other":542.0,"assets":1448212.0,"liabilities":38309.0,"equity":1409903.0,"capital":1070000.0,"retained":337964.0,"officers":28.0,"staff":366.0,"total_emp":394.0,"ilim_fee":7444.0,"ilim_other":0.0,"health":{"정상":45213.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":45213.0}},"2024Q3":{"revenue":35214.0,"opex":24038.0,"fee_income":34078.0,"mgmt_fee":21491.0,"sga":21554.0,"op_income":11176.0,"net_income":10021.0,"fee_acquisition":1.0,"fee_asset_mgmt":7787.0,"fee_fund_mgmt":21491.0,"fee_other":4799.0,"assets":1462990.0,"liabilities":43186.0,"equity":1419804.0,"capital":1070000.0,"retained":347985.0,"officers":29.0,"staff":366.0,"total_emp":395.0,"ilim_fee":7757.0,"ilim_other":0.0,"health":{"정상":50837.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":50837.0}},"2024Q4":{"revenue":34976.0,"opex":27845.0,"fee_income":30340.0,"mgmt_fee":21310.0,"sga":24014.0,"op_income":7131.0,"net_income":23349.0,"fee_acquisition":2.0,"fee_asset_mgmt":8100.0,"fee_fund_mgmt":21310.0,"fee_other":928.0,"assets":1482102.0,"liabilities":45816.0,"equity":1436286.0,"capital":1070000.0,"retained":371334.0,"officers":31.0,"staff":369.0,"total_emp":400.0,"ilim_fee":8028.0,"ilim_other":0.0,"health":{"정상":62841.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":62841.0}},"2025Q1":{"revenue":42317.0,"opex":27557.0,"fee_income":34011.0,"mgmt_fee":21515.0,"sga":20171.0,"op_income":14760.0,"net_income":11230.0,"fee_acquisition":2.0,"fee_asset_mgmt":11582.0,"fee_fund_mgmt":21515.0,"fee_other":912.0,"assets":1476587.0,"liabilities":43872.0,"equity":1432715.0,"capital":1070000.0,"retained":367584.0,"officers":25.0,"staff":375.0,"total_emp":400.0,"ilim_fee":11515.0,"ilim_other":0.0,"health":{"정상":38047.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":38047.0}},"2025Q2":{"revenue":38374.0,"opex":25028.0,"fee_income":32477.0,"mgmt_fee":22570.0,"sga":22055.0,"op_income":13347.0,"net_income":9129.0,"fee_acquisition":2.0,"fee_asset_mgmt":8944.0,"fee_fund_mgmt":22570.0,"fee_other":961.0,"assets":1481391.0,"liabilities":40921.0,"equity":1440471.0,"capital":1070000.0,"retained":376713.0,"officers":32.0,"staff":367.0,"total_emp":399.0,"ilim_fee":8898.0,"ilim_other":0.0,"health":{"정상":49165.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":49165.0}},"2025Q3":{"revenue":38581.0,"opex":26736.0,"fee_income":34301.0,"mgmt_fee":23935.0,"sga":23562.0,"op_income":11845.0,"net_income":26481.0,"fee_acquisition":2.0,"fee_asset_mgmt":9292.0,"fee_fund_mgmt":23935.0,"fee_other":1072.0,"assets":1528271.0,"liabilities":61031.0,"equity":1467240.0,"capital":1070000.0,"retained":403194.0,"officers":36.0,"staff":365.0,"total_emp":401.0,"ilim_fee":9260.0,"ilim_other":0.0,"health":{"정상":59404.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":59404.0}},"2025Q4":{"revenue":42279.0,"opex":37451.0,"fee_income":37988.0,"mgmt_fee":24779.0,"sga":26603.0,"op_income":4828.0,"net_income":2871.0,"fee_acquisition":2.0,"fee_asset_mgmt":12244.0,"fee_fund_mgmt":24779.0,"fee_other":963.0,"assets":1476180.0,"liabilities":85805.0,"equity":1390375.0,"capital":1070000.0,"retained":404467.0,"officers":37.0,"staff":377.0,"total_emp":414.0,"ilim_fee":6753.0,"ilim_other":0.0,"health":{"정상":69009.0,"요주의":0.0,"고정":0.0,"회수의문":0.0,"추정손실":0.0,"합계":69009.0}}}},"aum":{"2024":{"industry":{"주식":3556616.0,"혼합주식":235939.0,"혼합채권":455905.0,"채권":12243369.0,"투자계약":386.0,"재간접":1809265.0,"단기금융":3368786.0,"파생형":1118673.0,"부동산":2142571.0,"실물":0,"특별자산":1390336.0,"혼합자산":1265263.0,"기업성장":0,"기관전용사모":74976.0},"companies":{"KB":{"주식":0,"혼합주식":0,"혼합채권":0,"채권":0,"투자계약":0,"재간접":0,"단기금융":0,"파생형":0,"부동산":0,"실물":0,"특별자산":0,"혼합자산":0,"기업성장":0,"기관전용사모":0},"교보악사":{"주식":55049.0,"혼합주식":60.0,"혼합채권":6182.0,"채권":238443.0,"투자계약":0,"재간접":0,"단기금융":78197.0,"파생형":31153.0,"부동산":0,"실물":0,"특별자산":14078.0,"혼합자산":7794.0,"기업성장":0,"기관전용사모":0},"미래에셋":{"주식":199612.0,"혼합주식":9832.0,"혼합채권":12629.0,"채권":326318.0,"투자계약":0,"재간접":251117.0,"단기금융":43386.0,"파생형":127947.0,"부동산":67632.0,"실물":0,"특별자산":30566.0,"혼합자산":9722.0,"기업성장":0,"기관전용사모":6403.0},"삼성":{"주식":240236.0,"혼합주식":5589.0,"혼합채권":41329.0,"채권":1531480.0,"투자계약":0,"재간접":465359.0,"단기금융":218451.0,"파생형":247931.0,"부동산":1297.0,"실물":0,"특별자산":8845.0,"혼합자산":761.0,"기업성장":0,"기관전용사모":0},"신한":{"주식":0,"혼합주식":0,"혼합채권":0,"채권":0,"투자계약":0,"재간접":0,"단기금융":0,"파생형":0,"부동산":0,"실물":0,"특별자산":0,"혼합자산":0,"기업성장":0,"기관전용사모":0},"NH아문디":{"주식":0,"혼합주식":0,"혼합채권":0,"채권":0,"투자계약":0,"재간접":0,"단기금융":0,"파생형":0,"부동산":0,"실물":0,"특별자산":0,"혼합자산":0,"기업성장":0,"기관전용사모":0},"우리":{"주식":0,"혼합주식":0,"혼합채권":0,"채권":0,"투자계약":0,"재간접":0,"단기금융":0,"파생형":0,"부동산":0,"실물":0,"특별자산":0,"혼합자산":0,"기업성장":0,"기관전용사모":0},"키움투자":{"주식":0,"혼합주식":0,"혼합채권":0,"채권":0,"투자계약":0,"재간접":0,"단기금융":0,"파생형":0,"부동산":0,"실물":0,"특별자산":0,"혼합자산":0,"기업성장":0,"기관전용사모":0},"한국투자신탁":{"주식":105269.0,"혼합주식":4274.0,"혼합채권":3838.0,"채권":222236.0,"투자계약":0,"재간접":779.0,"단기금융":32450.0,"파생형":5356.0,"부동산":0,"실물":0,"특별자산":6228.0,"혼합자산":10732.0,"기업성장":0,"기관전용사모":0},"한화":{"주식":49497.0,"혼합주식":101.0,"혼합채권":2635.0,"채권":556329.0,"투자계약":0,"재간접":302.0,"단기금융":60169.0,"파생형":5216.0,"부동산":4334.0,"실물":0,"특별자산":26696.0,"혼합자산":5097.0,"기업성장":0,"기관전용사모":892.0}}},"2025":{"industry":{"주식":6560685.0,"혼합주식":281768.0,"혼합채권":537065.0,"채권":13257797.0,"투자계약":26.0,"재간접":2100331.0,"단기금융":3871093.0,"파생형":1350726.0,"부동산":2381478.0,"실물":0,"특별자산":1501506.0,"혼합자산":1499651.0,"기업성장":0,"기관전용사모":100995.0},"companies":{"KB":{"주식":0,"혼합주식":0,"혼합채권":0,"채권":0,"투자계약":0,"재간접":0,"단기금융":0,"파생형":0,"부동산":0,"실물":0,"특별자산":0,"혼합자산":0,"기업성장":0,"기관전용사모":0},"교보악사":{"주식":100634.0,"혼합주식":61.0,"혼합채권":5631.0,"채권":246689.0,"투자계약":0,"재간접":6.0,"단기금융":103648.0,"파생형":38551.0,"부동산":0,"실물":0,"특별자산":13445.0,"혼합자산":8913.0,"기업성장":0,"기관전용사모":0},"미래에셋":{"주식":403838.0,"혼합주식":14372.0,"혼합채권":15808.0,"채권":392294.0,"투자계약":0,"재간접":324032.0,"단기금융":74417.0,"파생형":122496.0,"부동산":60597.0,"실물":0,"특별자산":42322.0,"혼합자산":14274.0,"기업성장":0,"기관전용사모":9337.0},"삼성":{"주식":463579.0,"혼합주식":5109.0,"혼합채권":47033.0,"채권":1685261.0,"투자계약":0,"재간접":511637.0,"단기금융":215542.0,"파생형":326972.0,"부동산":5592.0,"실물":0,"특별자산":9360.0,"혼합자산":1463.0,"기업성장":0,"기관전용사모":0},"신한":{"주식":0,"혼합주식":0,"혼합채권":0,"채권":0,"투자계약":0,"재간접":0,"단기금융":0,"파생형":0,"부동산":0,"실물":0,"특별자산":0,"혼합자산":0,"기업성장":0,"기관전용사모":0},"NH아문디":{"주식":0,"혼합주식":0,"혼합채권":0,"채권":0,"투자계약":0,"재간접":0,"단기금융":0,"파생형":0,"부동산":0,"실물":0,"특별자산":0,"혼합자산":0,"기업성장":0,"기관전용사모":0},"우리":{"주식":0,"혼합주식":0,"혼합채권":0,"채권":0,"투자계약":0,"재간접":0,"단기금융":0,"파생형":0,"부동산":0,"실물":0,"특별자산":0,"혼합자산":0,"기업성장":0,"기관전용사모":0},"키움투자":{"주식":0,"혼합주식":0,"혼합채권":0,"채권":0,"투자계약":0,"재간접":0,"단기금융":0,"파생형":0,"부동산":0,"실물":0,"특별자산":0,"혼합자산":0,"기업성장":0,"기관전용사모":0},"한국투자신탁":{"주식":196088.0,"혼합주식":5591.0,"혼합채권":4712.0,"채권":251560.0,"투자계약":0,"재간접":1496.0,"단기금융":60378.0,"파생형":5367.0,"부동산":0,"실물":0,"특별자산":36614.0,"혼합자산":3707.0,"기업성장":0,"기관전용사모":0},"한화":{"주식":102234.0,"혼합주식":128.0,"혼합채권":3093.0,"채권":590145.0,"투자계약":0,"재간접":1169.0,"단기금융":73853.0,"파생형":12615.0,"부동산":3609.0,"실물":0,"특별자산":26173.0,"혼합자산":3817.0,"기업성장":0,"기관전용사모":610.0}}}}};
+
+/* ============ Formatters ============ */
+const FMT = {
+  // 백만원 → 억/조 적절 표현
+  amt: v => {
+    if (v === null || v === undefined || isNaN(v) || v === 0) return '-';
+    const sign = v < 0 ? '-' : '';
+    const a = Math.abs(v);
+    if (a >= 1e6) return sign + (a/1e6).toFixed(2) + '조';
+    if (a >= 1e2) return sign + Math.round(a/1e2).toLocaleString('ko-KR') + '억';
+    return sign + Math.round(a).toLocaleString('ko-KR') + '백만';
+  },
+  amtCompact: v => {
+    if (v == null || isNaN(v) || v === 0) return '-';
+    const a = Math.abs(v); const s = v<0?'-':'';
+    if (a >= 1e6) return s + (a/1e6).toFixed(1) + '조';
+    if (a >= 1e3) return s + (a/1e4).toFixed(1) + '천억';
+    return s + Math.round(a).toLocaleString('ko-KR');
+  },
+  pct: v => (v == null || isNaN(v)) ? '-' : v.toFixed(1) + '%',
+  pct2: v => (v == null || isNaN(v)) ? '-' : v.toFixed(2) + '%',
+  num: v => v == null ? '-' : Math.round(v).toLocaleString('ko-KR'),
+  hund: v => {  // 일억원 단위
+    if (v == null || v === 0) return '-';
+    const a = Math.abs(v); const s = v<0?'-':'';
+    if (a >= 1e4) return s + (a/1e4).toFixed(2) + '조';
+    return s + Math.round(a).toLocaleString('ko-KR') + '일억';
+  },
+};
+const ARROW = (v) => v > 0 ? '▲' : (v < 0 ? '▼' : '·');
+const DELTA = (now, prev, asPct=false) => {
+  if (!prev || isNaN(prev) || prev === 0) return {val: null, html: '<span class="zero-cell">-</span>'};
+  const d = (now - prev) / Math.abs(prev) * 100;
+  const cls = d > 0.05 ? 'delta-up' : (d < -0.05 ? 'delta-down' : 'zero-cell');
+  const arr = ARROW(d);
+  return {val: d, html: `<span class="${cls}"><span class="arrow">${arr}</span>${Math.abs(d).toFixed(1)}%</span>`};
+};
+
+/* ============ State ============ */
+const state = {
+  mode: 'annual',
+  period: '2025',
+  company: 'KB',
+  tab: 'exec',
+};
+
+/* ============ Helpers ============ */
+function ds() { return state.mode === 'annual' ? DATA.annual : DATA.quarterly; }
+function periods() { return state.mode === 'annual' ? DATA.years : DATA.quarters; }
+function prevPeriod(p) {
+  const ps = periods();
+  const idx = ps.indexOf(p);
+  if (idx <= 0) return null;
+  // 연간: YoY 직전년, 분기: YoY 4분기 전
+  if (state.mode === 'annual') return ps[idx-1];
+  if (idx >= 4) return ps[idx-4];
+  return null;
+}
+function get(co, p, key) {
+  const r = ds()[co]?.[p] || {};
+  return r[key];
+}
+function rec(co, p) { return ds()[co]?.[p] || {}; }
+function computeMetric(r, key) {
+  if (!r) return 0;
+  if (key === 'opm') return r.revenue ? r.op_income/r.revenue*100 : 0;
+  if (key === 'nm')  return r.revenue ? r.net_income/r.revenue*100 : 0;
+  if (key === 'roe') return r.equity  ? r.net_income/r.equity*100 : 0;
+  if (key === 'roa') return r.assets  ? r.net_income/r.assets*100 : 0;
+  if (key === 'cir') return r.revenue ? r.opex/r.revenue*100 : 0;  // Cost-to-Income
+  if (key === 'lev') return r.equity  ? r.assets/r.equity : 0;
+  if (key === 'debt')return r.equity  ? r.liabilities/r.equity*100 : 0;
+  if (key === 'perCap') return r.total_emp ? r.revenue/r.total_emp : 0;
+  if (key === 'profitPerCap') return r.total_emp ? r.net_income/r.total_emp : 0;
+  return r[key] || 0;
+}
+
+/* ============ Charts ============ */
+let charts = [];
+function disposeAll() { charts.forEach(c => c.dispose()); charts = []; }
+function newChart(id) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  const c = echarts.init(el, null, {renderer:'canvas'});
+  charts.push(c);
+  return c;
+}
+window.addEventListener('resize', () => charts.forEach(c => c.resize()));
+
+const PALETTE = ['#1f4e79','#2e75b6','#9dc3e6','#c5283d','#e88c30','#138a36','#7b2cbf','#5e8e3e','#b45309','#475569'];
+const COMMON = {
+  textStyle: { color:'#374151', fontSize: 12 },
+  tooltip: { backgroundColor: '#fff', borderColor:'#d1d5db', borderWidth:1,
+             textStyle:{color:'#111827', fontSize:12}, confine:true, padding:8 },
+  grid: { left: 60, right: 24, top: 38, bottom: 40, containLabel: true },
+};
+
+/* ============ Setup selectors ============ */
+function updatePeriodOptions() {
+  const sel = document.getElementById('periodSel');
+  const ps = periods();
+  sel.innerHTML = ps.map(p => `<option value="${p}">${p}</option>`).join('');
+  if (!ps.includes(state.period)) state.period = ps[ps.length-1];
+  sel.value = state.period;
+}
+function setupCompanyOptions() {
+  const sel = document.getElementById('companySel');
+  sel.innerHTML = DATA.companies.map(c => `<option value="${c}">${c}자산운용</option>`).join('');
+  sel.value = state.company;
+}
+
+/* ============ View: Exec Summary ============ */
+function viewExec() {
+  const p = state.period;
+  const pp = prevPeriod(p);
+  // 합산
+  const sum = (key) => DATA.companies.reduce((s,c)=>s+(get(c,p,key)||0),0);
+  const sumP = (key) => pp ? DATA.companies.reduce((s,c)=>s+(get(c,pp,key)||0),0) : 0;
+  const rev = sum('revenue'), revP = sumP('revenue');
+  const ni  = sum('net_income'), niP = sumP('net_income');
+  const op  = sum('op_income'),  opP = sumP('op_income');
+  const dRev = DELTA(rev, revP);
+  const dNi  = DELTA(ni,  niP);
+  const dOp  = DELTA(op,  opP);
+
+  // 회사별 metrics
+  const roeRank = DATA.companies.map(c => ({c, v: computeMetric(rec(c,p),'roe')})).sort((a,b)=>b.v-a.v);
+  const niRank  = DATA.companies.map(c => ({c, v: get(c,p,'net_income')||0})).sort((a,b)=>b.v-a.v);
+  const opmRank = DATA.companies.map(c => ({c, v: computeMetric(rec(c,p),'opm')})).sort((a,b)=>b.v-a.v);
+
+  // YoY 최대 변동
+  const yoyChange = DATA.companies.map(c => {
+    const now = get(c,p,'net_income')||0;
+    const prev = pp ? get(c,pp,'net_income')||0 : 0;
+    return {c, now, prev, abs: now-prev, pct: prev? (now-prev)/Math.abs(prev)*100 : null};
+  }).filter(x=>x.prev).sort((a,b)=>b.pct-a.pct);
+  const topUp = yoyChange[0], topDown = yoyChange[yoyChange.length-1];
+
+  // 적자 회사
+  const deficit = DATA.companies.filter(c => (get(c,p,'net_income')||0) < 0);
+
+  const html = `
+<section>
+  <h2>📊 Executive Summary <span class="badge">${state.mode === 'annual' ? p+'년' : p} 기준 · 10개사 합산</span></h2>
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="label">합산 영업수익 ${pp ? `(전기 대비)` : ''}</div>
+      <div class="value">${FMT.amt(rev)}</div>
+      <div class="sub">${pp? `전기: ${FMT.amt(revP)}` : '-'}</div>
+      <div class="delta ${dRev.val>0?'up':(dRev.val<0?'down':'')}">${dRev.html.replace(/<\/?span[^>]*>/g,'')}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">합산 영업이익</div>
+      <div class="value">${FMT.amt(op)}</div>
+      <div class="sub">영업이익률 ${FMT.pct(rev?op/rev*100:0)}</div>
+      <div class="delta ${dOp.val>0?'up':(dOp.val<0?'down':'')}">${pp? dOp.html.replace(/<\/?span[^>]*>/g,'') : '-'}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">합산 당기순이익</div>
+      <div class="value">${FMT.amt(ni)}</div>
+      <div class="sub">순이익률 ${FMT.pct(rev?ni/rev*100:0)}</div>
+      <div class="delta ${dNi.val>0?'up':(dNi.val<0?'down':'')}">${pp? dNi.html.replace(/<\/?span[^>]*>/g,'') : '-'}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">ROE 1위</div>
+      <div class="value">${roeRank[0].c}</div>
+      <div class="sub">ROE ${FMT.pct(roeRank[0].v)}</div>
+      <div class="delta">최저: ${roeRank[roeRank.length-1].c} (${FMT.pct(roeRank[roeRank.length-1].v)}, 격차 ${(roeRank[0].v - roeRank[roeRank.length-1].v).toFixed(1)}%p)</div>
+    </div>
+    <div class="kpi">
+      <div class="label">당기순이익 1위</div>
+      <div class="value">${niRank[0].c}</div>
+      <div class="sub">${FMT.amt(niRank[0].v)}</div>
+      <div class="delta">영업이익률 1위: ${opmRank[0].c} (${FMT.pct(opmRank[0].v)})</div>
+    </div>
+  </div>
+
+  <h3>📈 YoY 핵심 변동</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h4>당기순이익 YoY 증가 Top 3 ${pp?`<span class="badge">${pp} → ${p}</span>`:''}</h4>
+      <div class="tbl-wrap"><table class="data">
+        <thead><tr><th>회사</th><th>전기</th><th>당기</th><th>증감액</th><th>증감률</th></tr></thead>
+        <tbody>${yoyChange.slice(0,3).map(x=>`<tr>
+          <td><b>${x.c}</b></td><td>${FMT.amt(x.prev)}</td><td>${FMT.amt(x.now)}</td>
+          <td class="${x.abs>=0?'up-cell':'down-cell'}">${x.abs>=0?'+':''}${FMT.amt(x.abs)}</td>
+          <td class="${x.pct>=0?'up-cell':'down-cell'}"><span class="arrow">${ARROW(x.pct)}</span>${Math.abs(x.pct).toFixed(1)}%</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h4>당기순이익 YoY 감소 Top 3</h4>
+      <div class="tbl-wrap"><table class="data">
+        <thead><tr><th>회사</th><th>전기</th><th>당기</th><th>증감액</th><th>증감률</th></tr></thead>
+        <tbody>${yoyChange.slice(-3).reverse().map(x=>`<tr>
+          <td><b>${x.c}</b></td><td>${FMT.amt(x.prev)}</td><td>${FMT.amt(x.now)}</td>
+          <td class="${x.abs>=0?'up-cell':'down-cell'}">${x.abs>=0?'+':''}${FMT.amt(x.abs)}</td>
+          <td class="${x.pct>=0?'up-cell':'down-cell'}"><span class="arrow">${ARROW(x.pct)}</span>${Math.abs(x.pct).toFixed(1)}%</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+  </div>
+
+  ${deficit.length ? `
+  <div class="note"><b>⚠️ 적자 회사 ${deficit.length}개:</b> ${deficit.map(c=>`${c} (${FMT.amt(get(c,p,'net_income'))})`).join(', ')}</div>
+  ` : ''}
+
+  <h3>📌 10개사 핵심 지표 한눈에</h3>
+  <div class="tbl-wrap"><table class="data">
+    <thead><tr>
+      <th>순위</th><th>회사</th><th>영업수익</th><th>YoY</th>
+      <th>영업이익</th><th>영업이익률</th>
+      <th>당기순이익</th><th>ROE</th><th>ROA</th>
+      <th>자기자본</th><th>임직원</th>
+    </tr></thead>
+    <tbody>
+    ${DATA.companies.map(c=>({c, r:rec(c,p), prev:rec(c,pp||'')}))
+      .sort((a,b)=>(b.r.revenue||0)-(a.r.revenue||0))
+      .map((x,i)=>{
+        const d = DELTA(x.r.revenue, x.prev.revenue);
+        return `<tr>
+          <td style="text-align:center">${i+1}</td>
+          <td><b>${x.c}</b></td>
+          <td>${FMT.amt(x.r.revenue)}</td>
+          <td>${d.html}</td>
+          <td>${FMT.amt(x.r.op_income)}</td>
+          <td>${FMT.pct(computeMetric(x.r,'opm'))}</td>
+          <td>${FMT.amt(x.r.net_income)}</td>
+          <td class="${computeMetric(x.r,'roe')>=0?'':'down-cell'}">${FMT.pct(computeMetric(x.r,'roe'))}</td>
+          <td>${FMT.pct2(computeMetric(x.r,'roa'))}</td>
+          <td>${FMT.amt(x.r.equity)}</td>
+          <td>${FMT.num(x.r.total_emp)}명</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table></div>
+</section>
+  `;
+  return html;
+}
+
+/* ============ View: ① 회사별 손익 요약 ============ */
+function viewT1() {
+  const ps = periods();
+  // YoY 비교 - 5개 기간 보여주기
+  const showPs = ps.slice(-5);
+  const html = `
+<section>
+  <h2><span class="num">①</span> 회사별 손익 요약 <span class="badge">${state.mode==='annual'?'연간':'분기'} · 최근 ${showPs.length}개 기간</span></h2>
+  ${['revenue','op_income','net_income'].map(metric => {
+    const title = {revenue:'영업수익', op_income:'영업이익', net_income:'당기순이익'}[metric];
+    return `
+    <h3>${title}</h3>
+    <div class="tbl-wrap"><table class="data">
+      <thead><tr><th>회사</th>${showPs.map(p=>`<th>${p}</th>`).join('')}<th>YoY %</th></tr></thead>
+      <tbody>${DATA.companies.map(c => {
+        const cur = get(c, showPs[showPs.length-1], metric);
+        const prev = prevPeriod(showPs[showPs.length-1]);
+        const prevV = prev ? get(c, prev, metric) : null;
+        const d = DELTA(cur, prevV);
+        return `<tr>
+          <td><b>${c}</b></td>
+          ${showPs.map(p => {
+            const v = get(c,p,metric);
+            const cls = v < 0 ? 'down-cell' : '';
+            return `<td class="${cls}">${FMT.amt(v)}</td>`;
+          }).join('')}
+          <td>${d.html}</td>
+        </tr>`;
+      }).join('')}
+      <tr class="total"><td>합계</td>
+      ${showPs.map(p => {
+        const sum = DATA.companies.reduce((s,c)=>s+(get(c,p,metric)||0),0);
+        return `<td>${FMT.amt(sum)}</td>`;
+      }).join('')}
+      <td>${(()=>{
+        const last = showPs[showPs.length-1];
+        const prev = prevPeriod(last);
+        const cur = DATA.companies.reduce((s,c)=>s+(get(c,last,metric)||0),0);
+        const pv  = prev ? DATA.companies.reduce((s,c)=>s+(get(c,prev,metric)||0),0) : null;
+        return DELTA(cur, pv).html;
+      })()}</td>
+      </tr>
+      </tbody>
+    </table></div>
+    `;
+  }).join('')}
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h4>영업수익 추이 <span class="badge">10개사 시계열</span></h4><div class="chart-lg" id="c-t1-rev"></div></div>
+    <div class="card"><h4>당기순이익 추이</h4><div class="chart-lg" id="c-t1-ni"></div></div>
+  </div>
+</section>
+  `;
+  return html;
+}
+function renderT1() {
+  drawTimeSeries('c-t1-rev','revenue');
+  drawTimeSeries('c-t1-ni','net_income');
+}
+
+/* ============ View: ② 최근분기 진단 ============ */
+function viewT2() {
+  // Q4 진단 - 현재 모드와 상관없이 최근 분기 사용
+  const recent = DATA.quarters[DATA.quarters.length-1];
+  const recentY = recent.slice(0,4) + 'Q' + String(parseInt(recent.slice(-1))-1).padStart(1,'1');
+  // YoY: 4분기 전
+  const idx = DATA.quarters.indexOf(recent);
+  const yoy = idx >=4 ? DATA.quarters[idx-4] : null;
+  const qoq = idx >=1 ? DATA.quarters[idx-1] : null;
+  const html = `
+<section>
+  <h2><span class="num">②</span> 최근 분기 진단 <span class="badge">${recent} · YoY vs ${yoy || '-'} · QoQ vs ${qoq || '-'}</span></h2>
+  <div class="note">분기 기준 진단으로, 상단 컨트롤(연간/분기)과 무관하게 최신 분기(${recent}) 데이터를 사용함.</div>
+  <h3>최근 분기 손익 요약</h3>
+  <div class="tbl-wrap"><table class="data">
+    <thead><tr>
+      <th>회사</th>
+      <th>영업수익</th><th>YoY</th><th>QoQ</th>
+      <th>영업이익</th><th>영업이익률</th>
+      <th>당기순이익</th><th>YoY</th>
+    </tr></thead>
+    <tbody>${DATA.companies.map(c=>{
+      const r = DATA.quarterly[c][recent] || {};
+      const ry = yoy ? DATA.quarterly[c][yoy] || {} : {};
+      const rq = qoq ? DATA.quarterly[c][qoq] || {} : {};
+      return `<tr>
+        <td><b>${c}</b></td>
+        <td>${FMT.amt(r.revenue)}</td>
+        <td>${DELTA(r.revenue, ry.revenue).html}</td>
+        <td>${DELTA(r.revenue, rq.revenue).html}</td>
+        <td class="${r.op_income<0?'down-cell':''}">${FMT.amt(r.op_income)}</td>
+        <td>${FMT.pct(computeMetric(r,'opm'))}</td>
+        <td class="${r.net_income<0?'down-cell':''}">${FMT.amt(r.net_income)}</td>
+        <td>${DELTA(r.net_income, ry.net_income).html}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>
+
+  <h3>적자/저수익 회사 점검</h3>
+  ${(()=>{
+    const checks = DATA.companies.map(c=>{
+      const r = DATA.quarterly[c][recent] || {};
+      return {c, op:r.op_income||0, ni:r.net_income||0, opm: computeMetric(r,'opm')};
+    });
+    const deficit = checks.filter(x => x.ni < 0 || x.op < 0);
+    const low = checks.filter(x => x.opm < 10 && x.op >= 0).sort((a,b)=>a.opm-b.opm);
+    return `
+      <div class="grid g2">
+        <div class="card">
+          <h4>⚠️ 적자 회사 (영업이익 또는 당기순이익 < 0)</h4>
+          ${deficit.length ? `<div class="tbl-wrap"><table class="data">
+            <thead><tr><th>회사</th><th>영업이익</th><th>당기순이익</th></tr></thead>
+            <tbody>${deficit.map(x=>`<tr><td><b>${x.c}</b></td>
+              <td class="${x.op<0?'down-cell':''}">${FMT.amt(x.op)}</td>
+              <td class="${x.ni<0?'down-cell':''}">${FMT.amt(x.ni)}</td></tr>`).join('')}</tbody>
+          </table></div>` : '<div class="hint">해당 분기 적자 회사 없음</div>'}
+        </div>
+        <div class="card">
+          <h4>📉 저수익 회사 (영업이익률 < 10%)</h4>
+          ${low.length ? `<div class="tbl-wrap"><table class="data">
+            <thead><tr><th>회사</th><th>영업이익률</th><th>영업이익</th></tr></thead>
+            <tbody>${low.map(x=>`<tr><td><b>${x.c}</b></td><td>${FMT.pct(x.opm)}</td><td>${FMT.amt(x.op)}</td></tr>`).join('')}</tbody>
+          </table></div>` : '<div class="hint">저수익 회사 없음</div>'}
+        </div>
+      </div>
+    `;
+  })()}
+
+  <div class="card" style="margin-top:14px">
+    <h4>최근 4분기 합산 영업이익 추이</h4>
+    <div class="chart-lg" id="c-t2-op"></div>
+  </div>
+</section>
+  `;
+  return html;
+}
+function renderT2() {
+  const c = newChart('c-t2-op'); if (!c) return;
+  const qs = DATA.quarters;
+  // 분기별 10개사 합산 영업이익 시계열
+  const totals = qs.map(q => DATA.companies.reduce((s,co)=>s+(DATA.quarterly[co][q]?.op_income||0),0));
+  c.setOption({...COMMON,
+    grid: {...COMMON.grid, left:60},
+    xAxis:{type:'category', data:qs, axisLabel:{rotate:45, color:'#6b7280', fontSize:11}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+    yAxis:{type:'value', axisLabel:{formatter: v=>FMT.amtCompact(v), color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}, axisLine:{show:false}},
+    tooltip:{...COMMON.tooltip, trigger:'axis', formatter: pp => `${pp[0].axisValue}<br/>합산 영업이익: <b>${FMT.amt(pp[0].value)}</b>`},
+    series:[{type:'bar', data:totals, itemStyle:{color:'#2e75b6', borderRadius:[3,3,0,0]}}]
+  });
+}
+
+/* ============ View: ③ 수수료 부문 분석 ============ */
+function viewT3() {
+  const p = state.period;
+  return `
+<section>
+  <h2><span class="num">③</span> 수수료 부문 손익 분석 <span class="badge">${p}</span></h2>
+  <h3>수수료 부문 정의</h3>
+  <div class="tbl-wrap"><table class="data">
+    <thead><tr><th>부문</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><b>집합투자기구 운용보수</b></td><td>본업 — 펀드 운용 대가로 받는 보수, 운용업 핵심 수익원</td></tr>
+      <tr><td><b>자산관리수수료</b></td><td>일임 및 자문 운용 대가</td></tr>
+      <tr><td><b>집합투자증권 취급수수료</b></td><td>판매·취급 관련 (소규모, 대부분 0)</td></tr>
+      <tr><td><b>기타 수수료</b></td><td>기타 수수료 수익</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>회사별 수수료 구성 <span class="badge">${p} 기준 / 일부 회사는 수수료 외 영업수익 보유</span></h3>
+  <div class="tbl-wrap"><table class="data">
+    <thead><tr>
+      <th>회사</th>
+      <th>집투운용</th><th>자산관리</th><th>취급수수료</th><th>기타</th>
+      <th>수수료수익 합계</th><th>영업수익</th><th>수수료 비중</th>
+    </tr></thead>
+    <tbody>${DATA.companies.map(c => {
+      const r = rec(c,p);
+      const feeSum = r.fee_income||0;
+      const ratio = r.revenue ? feeSum/r.revenue*100 : 0;
+      return `<tr>
+        <td><b>${c}</b></td>
+        <td>${FMT.amt(r.fee_fund_mgmt)}</td>
+        <td>${FMT.amt(r.fee_asset_mgmt)}</td>
+        <td>${FMT.amt(r.fee_acquisition)}</td>
+        <td>${FMT.amt(r.fee_other)}</td>
+        <td><b>${FMT.amt(feeSum)}</b></td>
+        <td>${FMT.amt(r.revenue)}</td>
+        <td>${FMT.pct(ratio)}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h4>수수료 구성 비교 <span class="badge">${p}</span></h4><div class="chart-lg" id="c-t3-stack"></div></div>
+    <div class="card"><h4>일임수수료 추이 <span class="badge">${state.mode==='annual'?'연간':'분기'}</span></h4><div class="chart-lg" id="c-t3-ilim"></div></div>
+  </div>
+</section>
+  `;
+}
+function renderT3() {
+  // Stacked fee comparison
+  const c1 = newChart('c-t3-stack'); if (c1) {
+    const cats = [['fee_fund_mgmt','집합투자기구운용보수'],['fee_asset_mgmt','자산관리수수료'],
+                  ['fee_acquisition','집투취급수수료'],['fee_other','기타수수료']];
+    c1.setOption({...COMMON,
+      legend:{data:cats.map(c=>c[1]), top:0, textStyle:{color:'#4b5563', fontSize:11}},
+      grid:{...COMMON.grid, top:50, left:80},
+      xAxis:{type:'category', data:DATA.companies, axisLabel:{color:'#6b7280', fontSize:11}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+      yAxis:{type:'value', axisLabel:{formatter:FMT.amtCompact, color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}, axisLine:{show:false}},
+      tooltip:{...COMMON.tooltip, trigger:'axis', axisPointer:{type:'shadow'},
+        formatter: pp => {
+          const tot = pp.reduce((s,p)=>s+p.value,0);
+          return `<b>${pp[0].axisValue}</b> (합계: ${FMT.amt(tot)})<br/>` +
+            pp.map(p=>`${p.marker} ${p.seriesName}: <b>${FMT.amt(p.value)}</b>`).join('<br/>');
+        }
+      },
+      series: cats.map((cat,i)=>({
+        name:cat[1], type:'bar', stack:'fee',
+        itemStyle:{color: PALETTE[(i+1)%PALETTE.length]},
+        data: DATA.companies.map(co => get(co, state.period, cat[0]) || 0),
+      })),
+    });
+  }
+  // Ilim trend
+  const c2 = newChart('c-t3-ilim'); if (c2) {
+    const ps = periods();
+    c2.setOption({...COMMON,
+      legend:{data: DATA.companies, top:0, type:'scroll', textStyle:{color:'#4b5563', fontSize:11}},
+      grid:{...COMMON.grid, top:50},
+      xAxis:{type:'category', data:ps, axisLabel:{rotate: state.mode==='quarterly'?45:0, color:'#6b7280', fontSize:11}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+      yAxis:{type:'value', axisLabel:{formatter:FMT.amtCompact, color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}, axisLine:{show:false}},
+      tooltip:{...COMMON.tooltip, trigger:'axis'},
+      series: DATA.companies.map((co,i)=>({
+        name:co, type:'bar', stack:'ilim',
+        itemStyle:{color: PALETTE[i % PALETTE.length]},
+        data: ps.map(p => get(co,p,'ilim_fee') || 0),
+      })),
+    });
+  }
+}
+
+/* ============ View: ④ YoY 워터폴 ============ */
+function viewT4() {
+  return `
+<section>
+  <h2><span class="num">④</span> P&L 워터폴 & YoY 분해 <span class="badge">상세회사: ${state.company} / ${state.period}</span></h2>
+  <div class="grid g2">
+    <div class="card">
+      <h4>P&L 워터폴 <span class="badge">영업수익→영업비용→영업이익→영업외→당기순이익</span></h4>
+      <div class="chart-lg" id="c-t4-wf"></div>
+    </div>
+    <div class="card">
+      <h4>YoY 영업이익 변동 분해 <span class="badge">전기 → 당기</span></h4>
+      <div class="chart-lg" id="c-t4-yoy"></div>
+    </div>
+  </div>
+
+  <h3>10개사 영업이익 YoY 워터폴 비교</h3>
+  <div class="card">
+    <h4>전체 영업이익 변동 <span class="badge">막대: 전기·당기 영업이익, 라인: YoY %</span></h4>
+    <div class="chart-lg" id="c-t4-allop"></div>
+  </div>
+</section>
+  `;
+}
+function renderT4() {
+  // 단일 회사 워터폴
+  const c1 = newChart('c-t4-wf'); if (c1) drawWaterfall(c1, state.company, state.period);
+  // YoY 분해 워터폴
+  const c2 = newChart('c-t4-yoy'); if (c2) drawYoYWaterfall(c2, state.company, state.period);
+  // 전체 영업이익 비교
+  const c3 = newChart('c-t4-allop'); if (c3) drawAllOpYoY(c3);
+}
+function drawWaterfall(c, co, p) {
+  const r = rec(co,p);
+  const rev = r.revenue||0, opx = r.opex||0, opi = r.op_income||0, ni = r.net_income||0;
+  const nonOp = ni - opi;
+  const items = [
+    {name:'영업수익', val:rev, type:'pos'},
+    {name:'영업비용', val:-opx, type:'neg'},
+    {name:'영업이익', val:opi, type:'sub'},
+    {name:'영업외(±)', val:nonOp, type: nonOp>=0?'pos':'neg'},
+    {name:'당기순이익', val:ni, type:'sub'},
+  ];
+  let run = 0;
+  const place=[], pos=[], neg=[], sub=[];
+  items.forEach(it=>{
+    if (it.type==='sub'){ place.push(0); pos.push('-'); neg.push('-'); sub.push(it.val); run = it.val; }
+    else if (it.type==='pos'){ place.push(run); pos.push(it.val); neg.push('-'); sub.push('-'); run += it.val; }
+    else { const start = run + it.val; place.push(start); pos.push('-'); neg.push(-it.val); sub.push('-'); run = start; }
+  });
+  c.setOption({...COMMON,
+    grid:{...COMMON.grid, bottom:50, left:70},
+    xAxis:{type:'category', data:items.map(i=>i.name), axisLabel:{color:'#374151', fontSize:11}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+    yAxis:{type:'value', axisLabel:{formatter:FMT.amtCompact, color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}, axisLine:{show:false}},
+    tooltip:{...COMMON.tooltip, trigger:'axis', formatter: pp => {
+      const i = pp[0].dataIndex; return `${items[i].name}<br/><b>${FMT.amt(items[i].val)}</b>`;
+    }},
+    series:[
+      {type:'bar', stack:'wf', itemStyle:{color:'transparent'}, data:place, silent:true},
+      {type:'bar', stack:'wf', itemStyle:{color:'#138a36'}, data:pos,
+       label:{show:true,position:'top',color:'#138a36',formatter:p=>p.value==='-'?'':FMT.amtCompact(p.value)}},
+      {type:'bar', stack:'wf', itemStyle:{color:'#c5283d'}, data:neg,
+       label:{show:true,position:'top',color:'#c5283d',formatter:p=>p.value==='-'?'':'-'+FMT.amtCompact(p.value)}},
+      {type:'bar', stack:'wf', itemStyle:{color:'#1f4e79'}, data:sub,
+       label:{show:true,position:'top',color:'#1f4e79', fontWeight:'bold', formatter:p=>p.value==='-'?'':FMT.amtCompact(p.value)}},
+    ],
+  });
+}
+function drawYoYWaterfall(c, co, p) {
+  const prev = prevPeriod(p);
+  if (!prev) { c.setOption({...COMMON, title:{text:'전기 데이터 없음', textStyle:{color:'#6b7280',fontSize:13}, left:'center', top:'center'}}); return; }
+  const r = rec(co,p), rp = rec(co,prev);
+  // 영업이익 변동 분해: ΔRev - ΔOpex = ΔOpInc
+  const dRev = (r.revenue||0)-(rp.revenue||0);
+  const dOpx = (r.opex||0)-(rp.opex||0);
+  const dOpi = (r.op_income||0)-(rp.op_income||0);
+  const items = [
+    {name:`${prev}\n영업이익`, val:rp.op_income||0, type:'sub'},
+    {name:'영업수익Δ', val:dRev, type: dRev>=0?'pos':'neg'},
+    {name:'영업비용Δ', val:-dOpx, type: dOpx<=0?'pos':'neg'},  // 비용 감소가 + 효과
+    {name:`${p}\n영업이익`, val:r.op_income||0, type:'sub'},
+  ];
+  let run = 0;
+  const place=[], pos=[], neg=[], sub=[];
+  items.forEach((it,i)=>{
+    if (it.type==='sub'){ place.push(0); pos.push('-'); neg.push('-'); sub.push(it.val); run = it.val; }
+    else if (it.val>=0){ place.push(run); pos.push(it.val); neg.push('-'); sub.push('-'); run += it.val; }
+    else { const start = run + it.val; place.push(start); pos.push('-'); neg.push(-it.val); sub.push('-'); run = start; }
+  });
+  c.setOption({...COMMON,
+    grid:{...COMMON.grid, bottom:60, left:70},
+    xAxis:{type:'category', data:items.map(i=>i.name), axisLabel:{color:'#374151', fontSize:11}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+    yAxis:{type:'value', axisLabel:{formatter:FMT.amtCompact, color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}, axisLine:{show:false}},
+    tooltip:{...COMMON.tooltip, trigger:'axis', formatter: pp => {
+      const i = pp[0].dataIndex; return `${items[i].name.replace('\n',' ')}<br/><b>${FMT.amt(items[i].val)}</b>`;
+    }},
+    series:[
+      {type:'bar', stack:'wf', itemStyle:{color:'transparent'}, data:place, silent:true},
+      {type:'bar', stack:'wf', itemStyle:{color:'#138a36'}, data:pos,
+       label:{show:true,position:'top',color:'#138a36',formatter:p=>p.value==='-'?'':'+'+FMT.amtCompact(p.value)}},
+      {type:'bar', stack:'wf', itemStyle:{color:'#c5283d'}, data:neg,
+       label:{show:true,position:'top',color:'#c5283d',formatter:p=>p.value==='-'?'':'-'+FMT.amtCompact(p.value)}},
+      {type:'bar', stack:'wf', itemStyle:{color:'#1f4e79'}, data:sub,
+       label:{show:true,position:'top',color:'#1f4e79',fontWeight:'bold',formatter:p=>p.value==='-'?'':FMT.amtCompact(p.value)}},
+    ],
+  });
+}
+function drawAllOpYoY(c) {
+  const p = state.period; const pp = prevPeriod(p);
+  if (!pp) { c.setOption({...COMMON, title:{text:'전기 데이터 없음', left:'center', top:'center', textStyle:{color:'#6b7280'}}}); return; }
+  const cur = DATA.companies.map(co => get(co,p,'op_income')||0);
+  const prv = DATA.companies.map(co => get(co,pp,'op_income')||0);
+  const pct = DATA.companies.map((co,i) => prv[i] ? (cur[i]-prv[i])/Math.abs(prv[i])*100 : null);
+  c.setOption({...COMMON,
+    legend:{data:[`${pp} 영업이익`,`${p} 영업이익`,'YoY %'], top:0, textStyle:{color:'#4b5563', fontSize:11}},
+    grid:{...COMMON.grid, top:50, right:70},
+    xAxis:{type:'category', data:DATA.companies, axisLabel:{color:'#374151'}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+    yAxis:[
+      {type:'value', axisLabel:{formatter:FMT.amtCompact, color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}, axisLine:{show:false}},
+      {type:'value', axisLabel:{formatter: v=>v.toFixed(0)+'%', color:'#6b7280'}, splitLine:{show:false}, axisLine:{show:false}},
+    ],
+    tooltip:{...COMMON.tooltip, trigger:'axis'},
+    series:[
+      {name:`${pp} 영업이익`, type:'bar', data:prv, itemStyle:{color:'#9dc3e6'}},
+      {name:`${p} 영업이익`,  type:'bar', data:cur, itemStyle:{color:'#1f4e79'}},
+      {name:'YoY %', type:'line', yAxisIndex:1, data:pct, smooth:true,
+       lineStyle:{color:'#e88c30', width:2}, itemStyle:{color:'#e88c30'}, symbolSize:6},
+    ],
+  });
+}
+
+/* ============ View: ⑤ 효율성·안정성 ============ */
+function viewT5() {
+  const p = state.period;
+  const pp = prevPeriod(p);
+  return `
+<section>
+  <h2><span class="num">⑤</span> 효율성·안정성 지표 <span class="badge">${p}</span></h2>
+  <div class="tbl-wrap"><table class="data">
+    <thead><tr>
+      <th>회사</th>
+      <th>영업이익률</th><th>YoY</th>
+      <th>순이익률</th>
+      <th>ROE</th><th>YoY</th>
+      <th>ROA</th>
+      <th>CIR (비용/수익)</th>
+      <th>레버리지(자산/자본)</th>
+      <th>부채비율</th>
+    </tr></thead>
+    <tbody>${DATA.companies.map(c => {
+      const r = rec(c,p); const rp = rec(c,pp||'');
+      const opm = computeMetric(r,'opm'), opmP = computeMetric(rp,'opm');
+      const roe = computeMetric(r,'roe'), roeP = computeMetric(rp,'roe');
+      const dOpm = pp ? DELTA(opm, opmP) : {html:'-'};
+      const dRoe = pp ? DELTA(roe, roeP) : {html:'-'};
+      return `<tr>
+        <td><b>${c}</b></td>
+        <td class="${opm<0?'down-cell':''}">${FMT.pct(opm)}</td>
+        <td>${dOpm.html||'-'}</td>
+        <td class="${computeMetric(r,'nm')<0?'down-cell':''}">${FMT.pct(computeMetric(r,'nm'))}</td>
+        <td class="${roe<0?'down-cell':''}">${FMT.pct(roe)}</td>
+        <td>${dRoe.html||'-'}</td>
+        <td>${FMT.pct2(computeMetric(r,'roa'))}</td>
+        <td>${FMT.pct(computeMetric(r,'cir'))}</td>
+        <td>${computeMetric(r,'lev').toFixed(2)}x</td>
+        <td>${FMT.pct(computeMetric(r,'debt'))}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h4>ROE 추이 <span class="badge">${state.mode==='annual'?'연간':'분기'}</span></h4><div class="chart-lg" id="c-t5-roe"></div></div>
+    <div class="card"><h4>영업이익률 추이</h4><div class="chart-lg" id="c-t5-opm"></div></div>
+  </div>
+</section>
+  `;
+}
+function renderT5() {
+  drawMetricSeries('c-t5-roe', 'roe', '%');
+  drawMetricSeries('c-t5-opm', 'opm', '%');
+}
+function drawMetricSeries(id, metricKey, suffix) {
+  const c = newChart(id); if (!c) return;
+  const ps = periods();
+  c.setOption({...COMMON,
+    legend:{data: DATA.companies, top:0, type:'scroll', textStyle:{color:'#4b5563', fontSize:11}},
+    grid:{...COMMON.grid, top:50},
+    xAxis:{type:'category', data: ps, axisLabel:{rotate:state.mode==='quarterly'?45:0, color:'#6b7280'}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+    yAxis:{type:'value', axisLabel:{formatter: v=>v.toFixed(0)+suffix, color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}, axisLine:{show:false}},
+    tooltip:{...COMMON.tooltip, trigger:'axis', valueFormatter: v => v.toFixed(2)+suffix},
+    series: DATA.companies.map((co,i)=>({
+      name:co, type:'line', smooth:true,
+      data: ps.map(p => computeMetric(rec(co,p), metricKey)),
+      lineStyle:{color: PALETTE[i%PALETTE.length], width:2}, itemStyle:{color: PALETTE[i%PALETTE.length]},
+      symbol:'circle', symbolSize:5,
+    })),
+  });
+}
+
+/* ============ View: ⑥ 재무상태표 ============ */
+function viewT6() {
+  const ps = periods();
+  const showPs = ps.slice(-5);
+  return `
+<section>
+  <h2><span class="num">⑥</span> 재무상태표 <span class="badge">${state.mode==='annual'?'연간':'분기'} · 최근 ${showPs.length}개 기간</span></h2>
+  ${['assets','liabilities','equity'].map(metric => {
+    const title = {assets:'자산총계', liabilities:'부채총계', equity:'자본총계'}[metric];
+    return `
+    <h3>${title}</h3>
+    <div class="tbl-wrap"><table class="data">
+      <thead><tr><th>회사</th>${showPs.map(p=>`<th>${p}</th>`).join('')}<th>YoY %</th></tr></thead>
+      <tbody>${DATA.companies.map(c => {
+        const last = showPs[showPs.length-1]; const prev = prevPeriod(last);
+        const d = DELTA(get(c,last,metric), prev?get(c,prev,metric):null);
+        return `<tr><td><b>${c}</b></td>
+        ${showPs.map(p=>`<td>${FMT.amt(get(c,p,metric))}</td>`).join('')}
+        <td>${d.html}</td></tr>`;
+      }).join('')}</tbody>
+    </table></div>
+    `;
+  }).join('')}
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h4>자기자본 추이</h4><div class="chart-lg" id="c-t6-eq"></div></div>
+    <div class="card"><h4>자산구조 (자기자본 vs 부채) <span class="badge">${state.period}</span></h4><div class="chart-lg" id="c-t6-struct"></div></div>
+  </div>
+</section>
+  `;
+}
+function renderT6() {
+  drawTimeSeries('c-t6-eq', 'equity');
+  // 구조: 100% stacked bar (자본/부채)
+  const c = newChart('c-t6-struct'); if (!c) return;
+  const p = state.period;
+  const sorted = DATA.companies.slice().sort((a,b)=>(get(b,p,'assets')||0)-(get(a,p,'assets')||0));
+  c.setOption({...COMMON,
+    legend:{data:['자본','부채'], top:0, textStyle:{color:'#4b5563'}},
+    grid:{...COMMON.grid, top:50, left:80},
+    xAxis:{type:'value', axisLabel:{formatter:FMT.amtCompact, color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}},
+    yAxis:{type:'category', data:sorted, axisLabel:{color:'#374151'}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+    tooltip:{...COMMON.tooltip, trigger:'axis', valueFormatter: v=>FMT.amt(v)},
+    series:[
+      {name:'자본', type:'bar', stack:'s', itemStyle:{color:'#1f4e79'},
+       data: sorted.map(c => get(c,p,'equity')||0)},
+      {name:'부채', type:'bar', stack:'s', itemStyle:{color:'#9dc3e6'},
+       data: sorted.map(c => get(c,p,'liabilities')||0)},
+    ],
+  });
+}
+
+/* ============ View: ⑦ AUM 분석 ============ */
+function viewT7() {
+  const aumYears = Object.keys(DATA.aum);
+  const yr = aumYears.includes(state.period.slice(0,4)) ? state.period.slice(0,4) : aumYears[aumYears.length-1];
+  const ind = DATA.aum[yr].industry;
+  const top10 = DATA.aum[yr].companies;
+  const indTotal = Object.values(ind).reduce((s,v)=>s+v,0);
+  const cats = ['주식','혼합주식','혼합채권','채권','재간접','단기금융','파생형','부동산','특별자산','혼합자산','기관전용사모'];
+  // YoY for 2024→2025
+  const yoy2 = (aumYears.length===2);
+  const prevYr = yoy2 ? aumYears[0] : null;
+
+  // companies sorted by total
+  const sorted = DATA.companies.slice().map(c => ({
+    c, total: cats.reduce((s,k)=>s+(top10[c][k]||0),0),
+    prev: prevYr ? cats.reduce((s,k)=>s+(DATA.aum[prevYr].companies[c][k]||0),0) : 0
+  })).sort((a,b)=>b.total-a.total);
+  const top10Total = sorted.reduce((s,x)=>s+x.total,0);
+
+  return `
+<section>
+  <h2><span class="num">⑦</span> AUM(설정규모) 분석 <span class="badge">${yr} · 단위 일억원</span></h2>
+  <div class="note">⚠️ AUM 데이터는 2024·2025년 2개년만 가용함. 자산운용회사 운용·관리 자산 잔고 기준이며 회사 자체 재무제표상 자산총계와 구분됨.</div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="label">업계 전체 설정규모</div><div class="value">${FMT.hund(indTotal)}</div><div class="sub">${yr} 기준</div></div>
+    <div class="kpi"><div class="label">Top 10 합산</div><div class="value">${FMT.hund(top10Total)}</div><div class="sub">CR10: ${(top10Total/indTotal*100).toFixed(1)}%</div></div>
+    <div class="kpi"><div class="label">1위 운용사</div><div class="value">${sorted[0].c}</div><div class="sub">${FMT.hund(sorted[0].total)}</div></div>
+    <div class="kpi"><div class="label">2위 운용사</div><div class="value">${sorted[1].c}</div><div class="sub">${FMT.hund(sorted[1].total)}</div></div>
+    <div class="kpi"><div class="label">대체투자 강자</div>
+      ${(()=>{
+        let topAlt = null, topAltV=0;
+        DATA.companies.forEach(c => {
+          const alt = (top10[c]['부동산']||0) + (top10[c]['특별자산']||0);
+          if (alt > topAltV) { topAltV = alt; topAlt = c; }
+        });
+        return `<div class="value">${topAlt}</div><div class="sub">부동산+특별자산 ${FMT.hund(topAltV)}</div>`;
+      })()}
+    </div>
+  </div>
+
+  <h3>회사별 자산군 매트릭스 ${prevYr?`<span class="badge">2025 (괄호: vs 2024 YoY)</span>`:''}</h3>
+  <div class="tbl-wrap"><table class="data">
+    <thead><tr><th>회사</th>${cats.map(k=>`<th>${k}</th>`).join('')}<th>합계</th>${prevYr?'<th>YoY</th>':''}</tr></thead>
+    <tbody>${sorted.map(x=>{
+      const tot = x.total; const dY = prevYr ? DELTA(tot, x.prev) : {html:''};
+      return `<tr><td><b>${x.c}</b></td>
+      ${cats.map(k=>{
+        const v = top10[x.c][k]||0;
+        return `<td>${v? FMT.hund(v): '-'}</td>`;
+      }).join('')}
+      <td><b>${FMT.hund(tot)}</b></td>
+      ${prevYr?`<td>${dY.html}</td>`:''}
+      </tr>`;
+    }).join('')}
+    <tr class="total"><td>업계전체</td>${cats.map(k=>`<td>${FMT.hund(ind[k]||0)}</td>`).join('')}<td><b>${FMT.hund(indTotal)}</b></td>${prevYr?'<td>-</td>':''}</tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h4>시장점유율 <span class="badge">${yr}</span></h4><div class="chart-lg" id="c-t7-share"></div></div>
+    <div class="card"><h4>회사별 자산군 구성 <span class="badge">${yr}</span></h4><div class="chart-lg" id="c-t7-cat"></div></div>
+  </div>
+</section>
+  `;
+}
+function renderT7() {
+  const aumYears = Object.keys(DATA.aum);
+  const yr = aumYears.includes(state.period.slice(0,4)) ? state.period.slice(0,4) : aumYears[aumYears.length-1];
+  // Pie
+  const c1 = newChart('c-t7-share'); if (c1) {
+    const ind = DATA.aum[yr].industry;
+    const top10 = DATA.aum[yr].companies;
+    const totalInd = Object.values(ind).reduce((s,v)=>s+v,0);
+    const dat = DATA.companies.map((co,i)=>({
+      name:co, value: Object.values(top10[co]).reduce((s,v)=>s+v,0),
+      itemStyle:{color: PALETTE[i % PALETTE.length]},
+    }));
+    const top10Sum = dat.reduce((s,d)=>s+d.value,0);
+    dat.push({name:'기타 운용사', value: totalInd-top10Sum, itemStyle:{color:'#cbd5e1'}});
+    c1.setOption({...COMMON,
+      tooltip:{...COMMON.tooltip, formatter:p=>`${p.name}<br/><b>${FMT.hund(p.value)}</b> (${p.percent}%)`},
+      legend:{type:'scroll', orient:'vertical', right:0, top:'middle', textStyle:{color:'#4b5563', fontSize:11}},
+      series:[{type:'pie', radius:['40%','65%'], center:['35%','50%'], data:dat,
+               label:{color:'#374151', formatter:'{b}\n{d}%', fontSize:11}}]
+    });
+  }
+  // Stacked bar - 자산군 구성
+  const c2 = newChart('c-t7-cat'); if (c2) {
+    const cats = ['주식','혼합주식','혼합채권','채권','재간접','단기금융','파생형','부동산','특별자산','혼합자산','기관전용사모'];
+    const top10 = DATA.aum[yr].companies;
+    const sorted = DATA.companies.slice().sort((a,b)=>{
+      const ta = cats.reduce((s,k)=>s+(top10[a][k]||0),0);
+      const tb = cats.reduce((s,k)=>s+(top10[b][k]||0),0);
+      return tb - ta;
+    });
+    c2.setOption({...COMMON,
+      legend:{data:cats, top:0, type:'scroll', width:'90%', textStyle:{color:'#4b5563', fontSize:10}},
+      grid:{...COMMON.grid, top:60, left:90},
+      xAxis:{type:'value', axisLabel:{color:'#6b7280', formatter: v=>FMT.hund(v)}, splitLine:{lineStyle:{color:'#f3f4f6'}}},
+      yAxis:{type:'category', data:sorted, axisLabel:{color:'#374151'}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+      tooltip:{...COMMON.tooltip, trigger:'axis', axisPointer:{type:'shadow'},
+        formatter: pp => {
+          const tot = pp.reduce((s,p)=>s+p.value,0);
+          return `<b>${pp[0].axisValue}</b> · ${FMT.hund(tot)}<br/>` +
+            pp.filter(p=>p.value>0).sort((a,b)=>b.value-a.value).map(p=>`${p.marker} ${p.seriesName}: ${FMT.hund(p.value)}`).join('<br/>');
+        }
+      },
+      series: cats.map((k,i)=>({
+        name:k, type:'bar', stack:'aum',
+        itemStyle:{color: PALETTE[i % PALETTE.length]},
+        data: sorted.map(co => top10[co][k]||0),
+      })),
+    });
+  }
+}
+
+/* ============ View: ⑧ 인력·생산성 ============ */
+function viewT8() {
+  const p = state.period; const pp = prevPeriod(p);
+  return `
+<section>
+  <h2><span class="num">⑧</span> 인력·생산성 <span class="badge">${p}</span></h2>
+  <div class="tbl-wrap"><table class="data">
+    <thead><tr>
+      <th>회사</th>
+      <th>임원</th><th>직원</th><th>총 임직원</th><th>YoY</th>
+      <th>1인당 영업수익</th><th>1인당 순이익</th>
+    </tr></thead>
+    <tbody>${DATA.companies.map(c=>{
+      const r = rec(c,p); const rp = rec(c,pp||'');
+      const d = pp? DELTA(r.total_emp, rp.total_emp) : {html:'-'};
+      return `<tr>
+        <td><b>${c}</b></td>
+        <td>${FMT.num(r.officers)}</td>
+        <td>${FMT.num(r.staff)}</td>
+        <td><b>${FMT.num(r.total_emp)}</b>명</td>
+        <td>${d.html}</td>
+        <td>${FMT.amt(computeMetric(r,'perCap'))}</td>
+        <td class="${computeMetric(r,'profitPerCap')<0?'down-cell':''}">${FMT.amt(computeMetric(r,'profitPerCap'))}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h4>임직원 규모 vs 1인당 영업수익 <span class="badge">${p}</span></h4><div class="chart-lg" id="c-t8-perf"></div></div>
+    <div class="card"><h4>임직원 추이</h4><div class="chart-lg" id="c-t8-emp"></div></div>
+  </div>
+</section>
+  `;
+}
+function renderT8() {
+  // 1인당 영업수익 차트
+  const c1 = newChart('c-t8-perf'); if (c1) {
+    const p = state.period;
+    const pts = DATA.companies.map((co,i)=>({
+      co, emp:get(co,p,'total_emp')||0, perCap: computeMetric(rec(co,p),'perCap'),
+      color: PALETTE[i % PALETTE.length],
+    })).sort((a,b)=>b.perCap-a.perCap);
+    c1.setOption({...COMMON,
+      legend:{data:['임직원수','1인당 영업수익'], top:0, textStyle:{color:'#4b5563'}},
+      grid:{...COMMON.grid, top:50, right:70},
+      xAxis:{type:'category', data:pts.map(p=>p.co), axisLabel:{color:'#374151'}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+      yAxis:[
+        {type:'value', name:'명', axisLabel:{color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}, axisLine:{show:false}, nameTextStyle:{color:'#6b7280'}},
+        {type:'value', axisLabel:{formatter:FMT.amtCompact, color:'#6b7280'}, splitLine:{show:false}, axisLine:{show:false}}
+      ],
+      tooltip:{...COMMON.tooltip, trigger:'axis'},
+      series:[
+        {name:'임직원수', type:'bar', yAxisIndex:0, data: pts.map(p=>p.emp), itemStyle:{color:'#9dc3e6'}},
+        {name:'1인당 영업수익', type:'line', yAxisIndex:1, data: pts.map(p=>p.perCap),
+         smooth:true, lineStyle:{color:'#e88c30', width:2.5}, itemStyle:{color:'#e88c30'}, symbolSize:7},
+      ],
+    });
+  }
+  drawTimeSeriesAvg('c-t8-emp', 'total_emp');
+}
+
+/* ============ View: ⑨ 핵심 요약표 ============ */
+function viewT9() {
+  const ps = periods();
+  const all = ps.slice(); // 모든 기간
+  return `
+<section>
+  <h2><span class="num">⑨</span> 핵심 요약표 <span class="badge">전체 기간 · ${state.mode==='annual'?'연간':'분기'}</span></h2>
+  ${[
+    {key:'revenue', name:'영업수익'},
+    {key:'op_income', name:'영업이익'},
+    {key:'net_income', name:'당기순이익'},
+    {key:'fee_fund_mgmt', name:'집합투자기구 운용보수'},
+    {key:'ilim_fee', name:'일임수수료'},
+    {key:'equity', name:'자기자본'},
+    {key:'assets', name:'자산총계'},
+    {key:'total_emp', name:'임직원수'},
+  ].map(({key, name}) => `
+    <h3>${name}</h3>
+    <div class="tbl-wrap"><table class="data">
+      <thead><tr><th>회사</th>${all.map(p=>`<th>${p}</th>`).join('')}</tr></thead>
+      <tbody>${DATA.companies.map(c=>`<tr><td><b>${c}</b></td>
+        ${all.map(p=>{
+          const v = get(c,p,key);
+          const fmt = key==='total_emp' ? FMT.num : FMT.amt;
+          const cls = (typeof v === 'number' && v < 0) ? 'down-cell' : '';
+          return `<td class="${cls}">${fmt(v)}</td>`;
+        }).join('')}
+      </tr>`).join('')}
+      <tr class="total"><td>합계</td>${all.map(p=>{
+        const s = DATA.companies.reduce((a,c)=>a+(get(c,p,key)||0),0);
+        const fmt = key==='total_emp' ? FMT.num : FMT.amt;
+        return `<td>${fmt(s)}</td>`;
+      }).join('')}</tr>
+      </tbody>
+    </table></div>
+  `).join('')}
+</section>
+  `;
+}
+
+/* ============ Generic chart functions ============ */
+function drawTimeSeries(id, metricKey) {
+  const c = newChart(id); if (!c) return;
+  const ps = periods();
+  c.setOption({...COMMON,
+    legend:{data: DATA.companies, top:0, type:'scroll', textStyle:{color:'#4b5563', fontSize:11}},
+    grid:{...COMMON.grid, top:50},
+    xAxis:{type:'category', data: ps, axisLabel:{rotate:state.mode==='quarterly'?45:0, color:'#6b7280'}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+    yAxis:{type:'value', axisLabel:{formatter:FMT.amtCompact, color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}, axisLine:{show:false}},
+    tooltip:{...COMMON.tooltip, trigger:'axis', valueFormatter: v => FMT.amt(v)},
+    series: DATA.companies.map((co,i)=>({
+      name:co, type:'line', smooth:true,
+      data: ps.map(p => get(co,p,metricKey) || 0),
+      lineStyle:{color: PALETTE[i%PALETTE.length], width:2},
+      itemStyle:{color: PALETTE[i%PALETTE.length]},
+      symbol:'circle', symbolSize:5,
+    })),
+  });
+}
+function drawTimeSeriesAvg(id, metricKey) {
+  const c = newChart(id); if (!c) return;
+  const ps = periods();
+  c.setOption({...COMMON,
+    legend:{data: DATA.companies, top:0, type:'scroll', textStyle:{color:'#4b5563', fontSize:11}},
+    grid:{...COMMON.grid, top:50},
+    xAxis:{type:'category', data: ps, axisLabel:{rotate:state.mode==='quarterly'?45:0, color:'#6b7280'}, axisLine:{lineStyle:{color:'#d1d5db'}}},
+    yAxis:{type:'value', axisLabel:{formatter: v=>v.toFixed(0)+'명', color:'#6b7280'}, splitLine:{lineStyle:{color:'#f3f4f6'}}, axisLine:{show:false}},
+    tooltip:{...COMMON.tooltip, trigger:'axis'},
+    series: DATA.companies.map((co,i)=>({
+      name:co, type:'line', smooth:true,
+      data: ps.map(p => get(co,p,metricKey) || 0),
+      lineStyle:{color: PALETTE[i%PALETTE.length], width:2},
+      itemStyle:{color: PALETTE[i%PALETTE.length]},
+      symbol:'circle', symbolSize:5,
+    })),
+  });
+}
+
+/* ============ Render dispatcher ============ */
+function render() {
+  disposeAll();
+  const m = document.getElementById('main');
+  const v = state.tab;
+  if (v === 'exec') m.innerHTML = viewExec();
+  else if (v === 't1') { m.innerHTML = viewT1(); setTimeout(renderT1, 0); }
+  else if (v === 't2') { m.innerHTML = viewT2(); setTimeout(renderT2, 0); }
+  else if (v === 't3') { m.innerHTML = viewT3(); setTimeout(renderT3, 0); }
+  else if (v === 't4') { m.innerHTML = viewT4(); setTimeout(renderT4, 0); }
+  else if (v === 't5') { m.innerHTML = viewT5(); setTimeout(renderT5, 0); }
+  else if (v === 't6') { m.innerHTML = viewT6(); setTimeout(renderT6, 0); }
+  else if (v === 't7') { m.innerHTML = viewT7(); setTimeout(renderT7, 0); }
+  else if (v === 't8') { m.innerHTML = viewT8(); setTimeout(renderT8, 0); }
+  else if (v === 't9') m.innerHTML = viewT9();
+  setTimeout(()=>charts.forEach(c=>c.resize()), 60);
+}
+
+/* ============ Events ============ */
+document.getElementById('periodMode').addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#periodMode button').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  state.mode = e.target.dataset.mode;
+  updatePeriodOptions();
+  render();
+});
+document.getElementById('periodSel').addEventListener('change', e => { state.period = e.target.value; render(); });
+document.getElementById('companySel').addEventListener('change', e => { state.company = e.target.value; render(); });
+document.getElementById('tabs').addEventListener('click', e => {
+  if (!e.target.classList.contains('tab')) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  e.target.classList.add('active');
+  state.tab = e.target.dataset.tab;
+  render();
+});
+
+updatePeriodOptions();
+setupCompanyOptions();
+render();
+</script>
+</body>
+</html>
